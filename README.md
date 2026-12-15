@@ -27,9 +27,9 @@ From a source checkout with Rust and Windows build tools, you can also run `carg
 
 [Website](https://batchrouter.github.io/KeyWiz/) · [Downloads](https://github.com/BatchRouter/KeyWiz/releases) · [Docs](https://batchrouter.github.io/KeyWiz/#quick-start) · [Contribute](CONTRIBUTING.md)
 
-![Shortcut search and editable key bindings for ShellWiz actions](docs/assets/app-preview.svg)
+![KeyWiz showing editable keyboard shortcuts for ShellWiz and window layouts](docs/assets/app-preview.png)
 
-Illustrated preview of the shortcut editor.
+Search and edit ShellWiz shortcuts.
 
 ## Quick start
 
