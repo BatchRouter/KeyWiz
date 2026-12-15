@@ -4,6 +4,14 @@
 
 ## Install
 
+**[Download the universal installer for KeyWiz (.ewz)](https://github.com/BatchRouter/StartWiz/releases/latest/download/KeyWiz-Setup.ewz)**
+
+Windows 11 x64 only.
+
+Open the file with [ExeWiz](https://github.com/BatchRouter/ExeWiz). StartWiz opens with KeyWiz selected and downloads it over the internet after you confirm. [Installer SHA-256 checksums](https://github.com/BatchRouter/StartWiz/releases/latest/download/SHA256SUMS)
+
+---
+
 **Windows 11 x64 · v0.1.3 preview**
 
 Run in PowerShell from the folder where you want the preview files.
