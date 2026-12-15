@@ -1,16 +1,35 @@
-# KeyWiz
+<h1><img src=".github/wiz-mark.svg" width="42" height="42" alt=""> KeyWiz</h1>
 
-KeyWiz edits Windows shortcuts for ShellWiz. It is part of the Wiz family from [BatchRouter](https://batchrouter.com). [Source repository](https://github.com/BatchRouter/KeyWiz)
+Give the ShellWiz actions you use most a shortcut of their own.
 
 ## Install
 
-On Windows 11, run this from a KeyWiz source checkout in PowerShell with Rust and the Windows build tools installed.
+**Windows 11 x64 · v0.1.0 preview**
+
+Run in PowerShell from the folder where you want the preview files.
 
 ```powershell
-cargo install --path . --locked
+& {
+    $ErrorActionPreference = 'Stop'
+    $folder = (New-Item -ItemType Directory ('KeyWiz-v0.1.0-' + [guid]::NewGuid().ToString('N').Substring(0, 8))).FullName
+    $zip = Join-Path $folder 'KeyWiz-windows-x64.zip'
+    Invoke-WebRequest 'https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.0/KeyWiz-windows-x64.zip' -UseBasicParsing -OutFile $zip
+    $expected = '2c2728cac2f93f17a57ad15238bafe91400b43184247ac657aa0d3a8d9ef336c'
+    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) { throw 'ZIP checksum mismatch' }
+    Expand-Archive -LiteralPath $zip -DestinationPath $folder
+    & (Join-Path $folder 'KeyWiz.exe')
+}
 ```
 
-Run `keywiz.exe` from Cargo's bin directory or copy the executable to a folder of your choice for portable use.
+This is the portable preview. Open KeyWiz.exe again from the extracted folder. Install ShellWiz to run your assigned actions. [Download ZIP](https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.0/KeyWiz-windows-x64.zip) · [SHA-256 manifest](https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.0/SHA256SUMS)
+
+From a source checkout with Rust and Windows build tools, you can also run `cargo install --path . --locked` and launch keywiz.exe from Cargo’s bin directory.
+
+[Website](https://batchrouter.github.io/KeyWiz/) · [Downloads](https://github.com/BatchRouter/KeyWiz/releases) · [Docs](https://batchrouter.github.io/KeyWiz/#quick-start) · [Contribute](CONTRIBUTING.md)
+
+![Shortcut search and editable key bindings for ShellWiz actions](docs/assets/app-preview.svg)
+
+Illustrated preview of the shortcut editor.
 
 ## Quick start
 
@@ -50,7 +69,6 @@ Find related applications through [StartWiz](https://batchrouter.github.io/Start
 ## License
 
 KeyWiz is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
-
 
 ## Contributing
 
