@@ -7,9 +7,10 @@ use std::sync::mpsc::{self, Sender};
 use std::time::{Duration, Instant};
 
 use eframe::egui;
-use wiz_ui::{Product, fonts};
+use wiz_ui::settings::{SettingsPage, SettingsState, settings_card, settings_view};
+use wiz_ui::{Button, Header, Product, icons::Icon};
 fn colors() -> wiz_ui::Palette {
-    wiz_ui::theme::current(Product::CoreWiz)
+    wiz_ui::theme::current(Product::KeyWiz)
 }
 use windows_sys::Win32::System::StationsAndDesktops::{
     GetThreadDesktop, GetUserObjectInformationW, UOI_IO,
@@ -27,8 +28,8 @@ pub fn run_editor(verify: bool) -> Result<(), String> {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([740.0, 854.0])
-            .with_min_inner_size([530.0, 480.0])
+            .with_inner_size([930.0, 740.0])
+            .with_min_inner_size([670.0, 480.0])
             .with_icon(crate::desktop_icon())
             .with_active(!verify),
         persist_window: false,
@@ -87,6 +88,7 @@ struct Verification {
 }
 
 struct Editor {
+    settings: SettingsState,
     filter: String,
     draft: Settings,
     saved: Option<Settings>,
@@ -109,6 +111,7 @@ impl Editor {
             Err(error) => (Settings::default(), None, Some((error, true))),
         };
         Self {
+            settings: SettingsState::on_page("shortcuts"),
             filter: String::new(),
             draft,
             saved,
@@ -172,51 +175,64 @@ impl Editor {
         let initial = self.draft.binding(action);
         let mut current = initial;
         ui.push_id(action.label(), |ui| {
-            ui.set_min_height(wiz_ui::CONTROL_HEIGHT);
-            ui.label(action.label());
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let mut key = current.map(|shortcut| shortcut.key);
-                egui::ComboBox::from_id_salt("key")
-                    .width(112.0)
-                    .selected_text(
-                        key.and_then(key_label)
-                            .unwrap_or_else(|| "Unassigned".to_owned()),
-                    )
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut key, None, "Unassigned");
-                        for item in supported_keys() {
-                            if let Some(label) = key_label(item) {
-                                ui.selectable_value(&mut key, Some(item), label);
-                            }
+            let row_width = ui.available_width();
+            ui.allocate_ui_with_layout(
+                egui::vec2(row_width, wiz_ui::CONTROL_HEIGHT),
+                egui::Layout::left_to_right(egui::Align::Center),
+                |ui| {
+                    ui.allocate_ui_with_layout(
+                        egui::vec2((row_width - 270.).max(95.), wiz_ui::CONTROL_HEIGHT),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            ui.add(egui::Label::new(action.label()).truncate())
+                                .on_hover_text(action.label())
+                        },
+                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let mut key = current.map(|shortcut| shortcut.key);
+                        egui::ComboBox::from_id_salt("key")
+                            .width(102.0)
+                            .selected_text(
+                                key.and_then(key_label)
+                                    .unwrap_or_else(|| "Unassigned".to_owned()),
+                            )
+                            .show_ui(ui, |ui| {
+                                ui.selectable_value(&mut key, None, "Unassigned");
+                                for item in supported_keys() {
+                                    if let Some(label) = key_label(item) {
+                                        ui.selectable_value(&mut key, Some(item), label);
+                                    }
+                                }
+                            });
+                        current = key.map(|key| super::Shortcut {
+                            key,
+                            ..initial.unwrap_or_else(|| action.default_shortcut())
+                        });
+                        if let Some(shortcut) = &mut current {
+                            ui.label(egui::RichText::new("+").color(colors().muted));
+                            let mut modifiers = (shortcut.alt, shortcut.shift);
+                            let options = [
+                                ((true, false), "Ctrl + Alt"),
+                                ((false, true), "Ctrl + Shift"),
+                                ((true, true), "Ctrl + Alt + Shift"),
+                            ];
+                            let selected = options
+                                .iter()
+                                .find(|(pair, _)| *pair == modifiers)
+                                .map_or("Choose keys", |(_, name)| *name);
+                            egui::ComboBox::from_id_salt("modifiers")
+                                .width(126.)
+                                .selected_text(selected)
+                                .show_ui(ui, |ui| {
+                                    for (value, label) in options {
+                                        ui.selectable_value(&mut modifiers, value, label);
+                                    }
+                                });
+                            (shortcut.alt, shortcut.shift) = modifiers;
                         }
                     });
-                current = key.map(|key| super::Shortcut {
-                    key,
-                    ..initial.unwrap_or_else(|| action.default_shortcut())
-                });
-                if let Some(shortcut) = &mut current {
-                    ui.label(egui::RichText::new("+").color(colors().muted));
-                    let mut modifiers = (shortcut.alt, shortcut.shift);
-                    let options = [
-                        ((true, false), "Ctrl + Alt"),
-                        ((false, true), "Ctrl + Shift"),
-                        ((true, true), "Ctrl + Alt + Shift"),
-                    ];
-                    let selected = options
-                        .iter()
-                        .find(|(pair, _)| *pair == modifiers)
-                        .map_or("Choose keys", |(_, name)| *name);
-                    egui::ComboBox::from_id_salt("modifiers")
-                        .width(152.)
-                        .selected_text(selected)
-                        .show_ui(ui, |ui| {
-                            for (value, label) in options {
-                                ui.selectable_value(&mut modifiers, value, label);
-                            }
-                        });
-                    (shortcut.alt, shortcut.shift) = modifiers;
-                }
-            });
+                },
+            );
         });
         if current != initial {
             self.draft.set_binding(action, current);
@@ -265,6 +281,107 @@ impl Editor {
     }
 }
 
+const PAGES: &[SettingsPage<'_>] = &[
+    SettingsPage {
+        id: "shortcuts",
+        title: "Shortcuts",
+        keywords: &[
+            "keys", "hotkey", "launch", "modifier", "snap", "window", "binding",
+        ],
+    },
+    SettingsPage {
+        id: "behavior",
+        title: "Behavior",
+        keywords: &["background", "runtime", "registration", "status", "closed"],
+    },
+];
+
+impl Editor {
+    fn shortcuts(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            let width = (ui.available_width() - 90.).max(95.);
+            let response = ui.add(
+                wiz_ui::text_edit(ui, &mut self.filter)
+                    .desired_width(width)
+                    .hint_text("Find an action or key combination"),
+            );
+            if ui
+                .add_enabled(!self.filter.is_empty(), Button::quiet(Icon::Close, "Clear"))
+                .clicked()
+            {
+                self.filter.clear();
+                response.request_focus();
+            }
+        });
+        let boundary = Action::ALL
+            .iter()
+            .position(|action| *action == Action::SnapLayouts)
+            .unwrap_or(Action::ALL.len());
+        let (shell, window) = Action::ALL.split_at(boundary);
+        let mut shown = false;
+        for (title, items) in [("Shell shortcuts", shell), ("Window shortcuts", window)] {
+            let filtered: Vec<_> = items
+                .iter()
+                .copied()
+                .filter(|&action| matches_filter(&self.draft, action, &self.filter))
+                .collect();
+            if filtered.is_empty() {
+                continue;
+            }
+            shown = true;
+            ui.add_space(8.);
+            settings_card(ui, title, None, |ui| {
+                for action in filtered {
+                    self.edit_shortcut(ui, action);
+                    if let Some(issue) = self.draft.issue(action) {
+                        ui.colored_label(ui.visuals().error_fg_color, issue);
+                    }
+                }
+            });
+        }
+        if !shown {
+            ui.label("No shortcuts match. Try an action name or press Clear.");
+        }
+    }
+
+    fn behavior(&mut self, ui: &mut egui::Ui, verify: bool) {
+        settings_card(
+            ui,
+            "Background shortcuts",
+            Some("Save changes to apply this preference."),
+            |ui| {
+                wiz_ui::switch(
+                    ui,
+                    &mut self.draft.apply_when_closed,
+                    "Keep shortcuts available when ShellWiz is closed",
+                );
+                if !verify
+                    && self.draft.apply_when_closed
+                    && ui
+                        .add_enabled(
+                            self.saved.as_ref() == Some(&self.draft),
+                            Button::secondary(Icon::Play, "Start background shortcuts"),
+                        )
+                        .clicked()
+                {
+                    self.notice = Some(match start_background_owner() {
+                        Ok(()) => ("Starting background shortcuts.".into(), false),
+                        Err(error) => (error, true),
+                    });
+                }
+            },
+        );
+        ui.add_space(8.);
+        settings_card(ui, "Registration status", None, |ui| {
+            if self.runtime.trim().is_empty() {
+                ui.weak("Status appears while ShellWiz owns shortcuts.");
+            } else {
+                ui.monospace(self.runtime.trim());
+            }
+        });
+    }
+}
+
 impl eframe::App for Editor {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let verify = self.verification.is_some();
@@ -273,199 +390,61 @@ impl eframe::App for Editor {
         }
         let ctx = ui.ctx().clone();
         ui.painter().rect_filled(ui.max_rect(), 0, colors().bg);
-        egui::ScrollArea::vertical().show(ui, |ui| {
-            egui::Frame::new()
-                .inner_margin(egui::Margin::same(20))
-                .show(ui, |ui| {
-                    ui.spacing_mut().item_spacing = egui::vec2(8.0, 4.0);
-                    ui.set_min_width(ui.available_width());
-                    egui::Frame::new()
-                        .fill(colors().panel)
-                        .stroke(egui::Stroke::new(1.0_f32, colors().line))
-                        .corner_radius(8)
-                        .inner_margin(16)
-                        .show(ui, |ui| {
-                            ui.set_min_width(ui.available_width());
-                            ui.horizontal(|ui| {
-                                let (icon, _) = ui.allocate_exact_size(
-                                    egui::vec2(48.0, 48.0),
-                                    egui::Sense::hover(),
-                                );
-                                let p = ui.painter();
-                                let board = egui::Rect::from_center_size(
-                                    icon.center(),
-                                    egui::vec2(48.0, 32.0),
-                                );
-                                p.rect(
-                                    board,
-                                    6,
-                                    colors().bg,
-                                    egui::Stroke::new(1.5_f32, colors().accent),
-                                    egui::StrokeKind::Inside,
-                                );
-                                for row in 0..2 {
-                                    for column in 0..5 {
-                                        p.rect_filled(
-                                            egui::Rect::from_min_size(
-                                                board.min
-                                                    + egui::vec2(
-                                                        6. + 8. * column as f32,
-                                                        6. + 8. * row as f32,
-                                                    ),
-                                                egui::vec2(5., 5.),
-                                            ),
-                                            1,
-                                            colors().accent,
-                                        );
-                                    }
-                                }
-                                p.rect_filled(
-                                    egui::Rect::from_min_size(
-                                        board.min + egui::vec2(12., 23.),
-                                        egui::vec2(26., 5.),
-                                    ),
-                                    2,
-                                    colors().accent,
-                                );
-                                ui.add_space(4.0);
-                                ui.vertical(|ui| {
-                                    ui.label(
-                                        fonts::weight(ui.ctx(), "KeyWiz", fonts::BRAND)
-                                            .size(26.0)
-                                            .color(colors().text),
-                                    );
-                                    ui.label(
-                                        egui::RichText::new(
-                                            "Customize desktop and window shortcuts.",
-                                        )
-                                        .color(colors().muted),
-                                    );
-                                });
-                            });
-                        });
-                    ui.add_space(12.0);
-                    ui.scope(|ui| {
-                        ui.horizontal_wrapped(|ui| {
-                            let dirty = self.saved.as_ref() != Some(&self.draft);
-                            let valid = self.draft.validate().is_ok();
-                            if ui
-                                .add_enabled(
-                                    dirty && valid,
-                                    egui::Button::new(
-                                        fonts::weight(ui.ctx(), "Save shortcuts", fonts::LABEL)
-                                            .color(colors().ink),
-                                    )
-                                    .fill(colors().accent),
-                                )
-                                .clicked()
-                                && !verify
-                            {
-                                self.save();
-                            }
-                            if ui.button("Reload").clicked() && !verify {
-                                self.reload();
-                            }
-                            if ui.button("Restore defaults").clicked() {
-                                self.draft = Settings::default();
-                                self.notice = None;
-                            }
-                            if !verify
-                                && self.draft.apply_when_closed
-                                && ui
-                                    .add_enabled(
-                                        !dirty,
-                                        egui::Button::new("Start background shortcuts"),
-                                    )
-                                    .clicked()
-                            {
-                                self.notice = Some(match start_background_owner() {
-                                    Ok(()) => ("Starting background shortcuts.".into(), false),
-                                    Err(error) => (error, true),
-                                });
-                            }
-                        });
-                        ui.add_space(4.0);
-                        wiz_ui::switch(
-                            ui,
-                            &mut self.draft.apply_when_closed,
-                            "Keep shortcuts available when ShellWiz is closed",
-                        );
-                    });
-
-                    if let Some((notice, error)) = &self.notice {
-                        ui.colored_label(
-                            if *error {
-                                ui.visuals().error_fg_color
-                            } else {
-                                ui.visuals().text_color()
-                            },
-                            notice,
-                        );
-                    }
-                    ui.add_space(8.0);
-                    ui.horizontal(|ui| {
-                        let find = ui.input_mut(|input| {
-                            input.consume_key(egui::Modifiers::CTRL, egui::Key::F)
-                        });
-                        let width = ui.available_width() - 70.;
-                        let response = ui.add(
-                            wiz_ui::text_edit(ui, &mut self.filter)
-                                .desired_width(width)
-                                .hint_text("Find an action or key combination  (Ctrl+F)"),
-                        );
-                        if find {
-                            response.request_focus();
-                        }
-                        if ui
-                            .add_enabled(!self.filter.is_empty(), egui::Button::new("Clear"))
-                            .clicked()
-                        {
-                            self.filter.clear();
-                            response.request_focus();
-                        }
-                    });
-                    let mut group = None;
-                    let mut show_window = false;
-                    for action in Action::ALL {
-                        show_window |= action == Action::SnapLayouts;
-                        if !matches_filter(&self.draft, action, &self.filter) {
-                            continue;
-                        }
-                        if group != Some(show_window) {
-                            group = Some(show_window);
-                            ui.add_space(4.);
-                            ui.separator();
-                            ui.add_space(4.0);
-                            let heading = if !show_window {
-                                "Shell shortcuts"
-                            } else {
-                                "Window shortcuts"
-                            };
-                            ui.label(
-                                fonts::heading(ui.ctx(), heading)
-                                    .color(colors().accent)
-                                    .size(16.0),
-                            );
-                        }
-                        ui.horizontal(|ui| self.edit_shortcut(ui, action));
-                        if let Some(issue) = self.draft.issue(action) {
-                            ui.colored_label(ui.visuals().error_fg_color, issue);
-                        }
-                    }
-                    if group.is_none() {
-                        ui.add_space(8.);
-                        ui.label("No shortcuts match. Try an action name or press Clear.");
-                    }
-                    ui.add_space(8.0);
-                    ui.separator();
-                    ui.label(fonts::weight(ui.ctx(), "Registration status", fonts::LABEL));
-                    if self.runtime.trim().is_empty() {
-                        ui.weak("Status appears while ShellWiz owns shortcuts.");
-                    } else {
-                        ui.monospace(self.runtime.trim());
-                    }
-                });
+        Header::new(Product::KeyWiz).show_inside(ui, |bar| {
+            bar.leading(|ui| {
+                if ui
+                    .add(Button::icon(Icon::Settings, "Settings (Ctrl+,)"))
+                    .clicked()
+                {
+                    self.settings.select("shortcuts");
+                }
+            });
+            bar.trailing(|ui| {
+                let ready =
+                    self.saved.as_ref() != Some(&self.draft) && self.draft.validate().is_ok();
+                if ui
+                    .add_enabled(ready, Button::primary(Icon::Check, "Save shortcuts"))
+                    .clicked()
+                    && !verify
+                {
+                    self.save();
+                }
+                if ui.add(Button::quiet(Icon::Refresh, "Reload")).clicked() && !verify {
+                    self.reload();
+                }
+                if ui
+                    .add(Button::quiet(Icon::Recovery, "Restore defaults"))
+                    .clicked()
+                {
+                    self.draft = Settings::default();
+                    self.notice = None;
+                }
+            });
         });
+        if ctx.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, egui::Key::Comma)) {
+            self.settings.select("shortcuts");
+        }
+        egui::Frame::new()
+            .inner_margin(egui::Margin::same(16))
+            .show(ui, |ui| {
+                if let Some((notice, error)) = &self.notice {
+                    ui.colored_label(
+                        if *error {
+                            ui.visuals().error_fg_color
+                        } else {
+                            ui.visuals().text_color()
+                        },
+                        notice,
+                    );
+                }
+                let mut state = std::mem::take(&mut self.settings);
+                settings_view(ui, &mut state, PAGES, |ui, id| match id {
+                    "shortcuts" => self.shortcuts(ui),
+                    "behavior" => self.behavior(ui, verify),
+                    _ => {}
+                });
+                self.settings = state;
+            });
         if verify {
             self.check_render(&ctx);
         } else {
