@@ -4,24 +4,24 @@ Give the ShellWiz actions you use most a shortcut of their own.
 
 ## Install
 
-**Windows 11 x64 · v0.1.1 preview**
+**Windows 11 x64 · v0.1.2 preview**
 
 Run in PowerShell from the folder where you want the preview files.
 
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $folder = (New-Item -ItemType Directory ('KeyWiz-v0.1.1-' + [guid]::NewGuid().ToString('N').Substring(0, 8))).FullName
+    $folder = (New-Item -ItemType Directory ('KeyWiz-v0.1.2-' + [guid]::NewGuid().ToString('N').Substring(0, 8))).FullName
     $zip = Join-Path $folder 'KeyWiz-windows-x64.zip'
-    Invoke-WebRequest 'https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.1/KeyWiz-windows-x64.zip' -UseBasicParsing -OutFile $zip
-    $expected = '091caa71d210c28509808df4547cfdff20ca410846409947b8867f79d5d08f82'
+    Invoke-WebRequest 'https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.2/KeyWiz-windows-x64.zip' -UseBasicParsing -OutFile $zip
+    $expected = 'a62ff5b7ea4b414e83972db0cbe8c39b391e002c3f8d4fac89ce5eead19cab71'
     if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) { throw 'ZIP checksum mismatch' }
     Expand-Archive -LiteralPath $zip -DestinationPath $folder
     & (Join-Path $folder 'KeyWiz.exe')
 }
 ```
 
-This is the portable preview. Open KeyWiz.exe again from the extracted folder. Install ShellWiz to run your assigned actions. [Download ZIP](https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.1/KeyWiz-windows-x64.zip) · [SHA-256 manifest](https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.1/SHA256SUMS)
+This is the portable preview. Open KeyWiz.exe again from the extracted folder. Install ShellWiz to run your assigned actions. [Download ZIP](https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.2/KeyWiz-windows-x64.zip) · [SHA-256 manifest](https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.2/SHA256SUMS)
 
 From a source checkout with Rust and Windows build tools, you can also run `cargo install --path . --locked` and launch keywiz.exe from Cargo’s bin directory.
 
