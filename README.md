@@ -50,3 +50,8 @@ Find related applications through [StartWiz](https://batchrouter.github.io/Start
 ## License
 
 KeyWiz is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
+
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and checks. Use [SECURITY.md](SECURITY.md) for private vulnerability reports.
