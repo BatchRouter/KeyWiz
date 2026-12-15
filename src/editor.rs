@@ -43,7 +43,11 @@ pub fn run_editor(verify: bool) -> Result<(), String> {
                 require_inactive_desktop()?;
             }
             crate::configure_ui(&cc.egui_ctx, verify);
-            Ok(Box::new(Editor::new(verify.then_some(results))))
+            Ok(Box::new(Editor::new(
+                verify.then_some(results),
+                #[cfg(windows)]
+                wiz_ui::WindowBorder::install(cc),
+            )))
         }),
     )
     .map_err(|error| format!("Opening KeyWiz: {error}"))?;
@@ -88,6 +92,8 @@ struct Verification {
 }
 
 struct Editor {
+    #[cfg(windows)]
+    window_border: Option<wiz_ui::WindowBorder>,
     settings: SettingsState,
     filter: String,
     draft: Settings,
@@ -99,7 +105,10 @@ struct Editor {
 }
 
 impl Editor {
-    fn new(verify: Option<Sender<Result<(), String>>>) -> Self {
+    fn new(
+        verify: Option<Sender<Result<(), String>>>,
+        #[cfg(windows)] window_border: Option<wiz_ui::WindowBorder>,
+    ) -> Self {
         let checking = verify.is_some();
         let loaded = if checking {
             Ok(Settings::default())
@@ -111,6 +120,8 @@ impl Editor {
             Err(error) => (Settings::default(), None, Some((error, true))),
         };
         Self {
+            #[cfg(windows)]
+            window_border,
             settings: SettingsState::on_page("shortcuts"),
             filter: String::new(),
             draft,
@@ -445,6 +456,10 @@ impl eframe::App for Editor {
                 });
                 self.settings = state;
             });
+        #[cfg(windows)]
+        if let Some(border) = &mut self.window_border {
+            border.update(&ctx);
+        }
         if verify {
             self.check_render(&ctx);
         } else {
