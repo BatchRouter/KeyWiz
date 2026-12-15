@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="keywiz-tile" x1="6" y1="3" x2="53" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fae3a0"/>
+      <stop offset=".52" stop-color="#f7d56f"/>
+      <stop offset="1" stop-color="#d8bb63"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#keywiz-tile)"/>
+  <rect x="3" y="3" width="58" height="58" rx="14" fill="none" stroke="#fff" stroke-opacity=".33"/>
+  <g color="#171916" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="25" cy="27" r="9.5"/>
+    <path d="m32 34 15 15m-4-4 5-5"/>
+  </g>
+</svg>

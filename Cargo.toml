@@ -1,6 +1,6 @@
 [package]
 name = "keywiz"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Windows shortcut editor and settings for ShellWiz"
 authors = ["KeyWiz contributors"]
@@ -17,7 +17,7 @@ eframe = { version = "0.34.3", default-features = false, features = ["default_fo
 png = "0.18"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "98a90d9d38b3e7ae92e9092ec68c0cbffda9acd0" }
+wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "f94ec10e1997fcc1761ece303c0a53abfaa4f96d" }
 windows-sys = { version = "0.61.2", features = [
     "Win32_Foundation",
     "Win32_System_StationsAndDesktops",

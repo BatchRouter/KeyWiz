@@ -6,6 +6,7 @@ mod logo_pixels;
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=src/logo_pixels.rs");
+    println!("cargo:rerun-if-changed=assets/keywiz.rgba");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }

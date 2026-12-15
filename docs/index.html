@@ -12,19 +12,31 @@
   <meta property="og:title" content="KeyWiz | Windows 11 preview">
   <meta property="og:description" content="Find a ShellWiz action, assign a key combination and check for conflicts before you save. Open FileWiz, show the desktop or snap the active window.">
   <meta property="og:url" content="https://batchrouter.github.io/KeyWiz/">
+  <link rel="icon" type="image/svg+xml" href="./assets/keywiz.svg">
+  <!-- wiz:assets -->
+  <link rel="stylesheet" href="./assets/wiz-shell.css">
+  <link rel="stylesheet" href="./assets/wiz-analytics.css">
+  <script defer src="./assets/wiz-analytics.js" data-measurement-id="G-6HKJ3SD5HG"></script>
+  <!-- /wiz:assets -->
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header>
-    <nav class="frame nav" aria-label="Main navigation">
-      <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span>KeyWiz</a>
-      <div class="nav-links">
-        <a href="#quick-start">Quick start</a>
+  <!-- wiz:header -->
+  <header class="wiz-chrome wiz-header" data-wiz-product="keywiz">
+    <a class="wiz-skip" href="#main">Skip to content</a>
+    <nav class="wiz-frame wiz-nav" aria-label="Main navigation">
+      <a class="wiz-brand" href="./">
+        <img src="./assets/keywiz.svg" width="32" height="32" alt="">
+        <span>KeyWiz</span>
+      </a>
+      <div class="wiz-nav-links">
         <a href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+        <a href="https://github.com/BatchRouter/KeyWiz#readme">Docs</a>
         <a href="https://github.com/BatchRouter/KeyWiz">GitHub</a>
+        <a class="wiz-action" href="#quick-start">Quick start</a>
       </div>
     </nav>
   </header>
+  <!-- /wiz:header -->
   <main id="main" tabindex="-1">
     <section class="hero" aria-labelledby="page-title">
       <div class="frame hero-grid">
@@ -37,18 +49,12 @@
             <a href="https://github.com/BatchRouter/KeyWiz/releases/tag/v0.1.0">Release notes</a>
           </div>
         </div>
-        <figure>
-          <div class="mock" aria-hidden="true">
-            <div class="mock-head"><i>⌘</i><strong>KeyWiz</strong><span>ShellWiz shortcuts</span></div>
-            <div class="mock-scroll"><div class="mock-filter">⌕ &nbsp; Find an action or key</div>
-              <div class="mock-row mock-selected"><strong>Open FileWiz</strong><span class="mock-keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>F</kbd></span></div>
-              <div class="mock-row"><span>Wiz Start</span><span class="mock-keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Space</kbd></span></div>
-              <div class="mock-row"><span>Snap layouts</span><span class="mock-keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Z</kbd></span></div>
-              <div class="mock-row"><span>Show desktop</span><span class="mock-keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>D</kbd></span></div>
-            </div>
-            <div class="mock-foot"><span class="mock-state">No duplicate bindings</span><span class="mock-save">Save shortcuts</span></div>
-          </div><figcaption>Illustrated shortcut editor with example bindings.</figcaption>
-        </figure>
+        <figure class="app-preview">
+        <a href="assets/app-preview.svg" aria-label="View the full KeyWiz desktop illustration">
+          <img src="assets/app-preview.svg" width="900" height="544" alt="Choose shortcut modifiers and check the assigned keys." fetchpriority="high">
+        </a>
+        <figcaption>Illustration with sample bindings. <a href="assets/app-preview.svg">View full size</a></figcaption>
+      </figure>
       </div>
     </section>
     <div class="frame">
@@ -91,11 +97,47 @@
       </section>
     </div>
   </main>
-  <footer>
-    <div class="frame footer-line">
-      <p>KeyWiz is part of the Wiz family from <a href="https://batchrouter.com">BatchRouter</a>.</p>
-      <p><a href="https://batchrouter.github.io/StartWiz/#downloads">More Wiz tools</a> · <a href="https://github.com/BatchRouter/KeyWiz">Source</a></p>
+  <!-- wiz:footer -->
+  <footer class="wiz-chrome wiz-footer" data-wiz-product="keywiz">
+    <div class="wiz-frame wiz-footer-inner">
+      <div class="wiz-footer-identity">
+        <a class="wiz-footer-home" href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+        <p>Made by <a href="https://batchrouter.com">BatchRouter</a></p>
+      </div>
+      <div class="wiz-footer-nav">
+        <nav aria-label="Wiz projects">
+          <ul class="wiz-footer-list" role="list">
+            <li><a href="https://batchrouter.github.io/StartWiz/">StartWiz</a></li>
+            <li><a href="https://batchrouter.github.io/SpaceWiz/">SpaceWiz</a></li>
+            <li><a href="https://batchrouter.github.io/SearchWiz/">SearchWiz</a></li>
+            <li><a href="https://batchrouter.github.io/CopyWiz/">CopyWiz</a></li>
+            <li><a href="https://batchrouter.github.io/ZipWiz/">ZipWiz</a></li>
+            <li><a href="https://batchrouter.github.io/McpWiz/">McpWiz</a></li>
+            <li><a href="https://batchrouter.github.io/CoreWiz/">CoreWiz</a></li>
+            <li><a href="https://batchrouter.github.io/DiskWiz/">DiskWiz</a></li>
+            <li><a href="https://batchrouter.github.io/ApiWiz/">ApiWiz</a></li>
+            <li><a href="https://batchrouter.github.io/GrepWiz/">GrepWiz</a></li>
+            <li><a href="https://batchrouter.github.io/HashWiz/">HashWiz</a></li>
+            <li><a href="https://batchrouter.github.io/WatchWiz/">WatchWiz</a></li>
+            <li><a href="https://batchrouter.github.io/BenchWiz/">BenchWiz</a></li>
+            <li><a href="https://batchrouter.github.io/DocWiz/">DocWiz</a></li>
+            <li><a href="https://batchrouter.github.io/ShellWiz/">ShellWiz</a></li>
+            <li><a href="https://batchrouter.github.io/FileWiz/">FileWiz</a></li>
+            <li><a href="https://batchrouter.github.io/KeyWiz/" aria-current="page">KeyWiz</a></li>
+            <li><a href="https://batchrouter.github.io/DesignWiz/">DesignWiz</a></li>
+          </ul>
+        </nav>
+        <nav class="wiz-project-links" aria-label="Project links">
+          <ul class="wiz-footer-list" role="list">
+            <li><a href="https://github.com/BatchRouter/KeyWiz">Source</a></li>
+            <li><a href="https://github.com/BatchRouter/KeyWiz/issues">Report an issue</a></li>
+            <li><a href="https://github.com/BatchRouter/KeyWiz/blob/main/LICENSE">License</a></li>
+            <li><a href="./sitemap.xml">Sitemap</a></li>
+          </ul>
+        </nav>
+      </div>
     </div>
   </footer>
+  <!-- /wiz:footer -->
 </body>
 </html>
