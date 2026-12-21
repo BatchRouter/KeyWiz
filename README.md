@@ -8,7 +8,7 @@
 
 Windows 11 x64 only.
 
-Open the file with [ExeWiz](https://batchrouter.github.io/ExeWiz/). StartWiz opens with KeyWiz selected and downloads it over the internet after you confirm. [Installer SHA-256 checksums](https://github.com/BatchRouter/StartWiz/releases/latest/download/SHA256SUMS)
+Open the file with [ExeWiz](https://batchrouter.github.io/ExeWiz/). In StartWiz, select KeyWiz and choose **Install**. The download requires an internet connection. [Installer SHA-256 checksums](https://github.com/BatchRouter/StartWiz/releases/latest/download/SHA256SUMS)
 
 
 ---
@@ -79,6 +79,6 @@ Find related applications through [StartWiz](https://batchrouter.github.io/Start
 
 KeyWiz is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
 
-## Contributing
+### Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and checks. Use [SECURITY.md](SECURITY.md) for private vulnerability reports.
