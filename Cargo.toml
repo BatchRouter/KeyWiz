@@ -17,7 +17,7 @@ eframe = { version = "0.34.3", default-features = false, features = ["default_fo
 png = "0.18"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "af56426c8a4693bf8074cbaf37a0f2ab349f52ae" }
+wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "22a884f64ac59c32e2dff30401a7e4b1ea915349" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 eframe = { version = "0.34.3", default-features = false, features = ["wayland", "x11"] }
