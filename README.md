@@ -53,7 +53,7 @@ For background shortcuts, install ShellWiz or place `shellwiz.exe` beside `keywi
 - Filter shortcuts by action or key, assign or clear a binding, and restore defaults.
 - Check duplicate assignments before saving and see registration status reported by ShellWiz.
 - Use ShellWiz Start, FileWiz, desktop and window controls from configurable Ctrl+Alt combinations. Windows shortcuts such as Alt+Tab and Win+E remain available.
-- Settings are stored in `%LOCALAPPDATA%\KeyWiz\shortcuts.json` and shared with ShellWiz.
+- Settings are stored in `%LOCALAPPDATA%\KeyWiz\shortcuts.json` and shared with ShellWiz. If KeyWiz cannot read that file, saving keeps the old one as `shortcuts.unreadable.json` in the same folder.
 
 ## Research and benchmarks
 

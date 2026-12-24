@@ -221,8 +221,13 @@ impl Settings {
         Self::read_from(&settings_directory()?.join("shortcuts.json"))
     }
 
-    pub fn save(&self) -> Result<(), String> {
+    /// Returns where a file that could not be read was set aside.
+    pub fn save(&self) -> Result<Option<PathBuf>, String> {
         self.write_to(&settings_directory()?.join("shortcuts.json"))
+    }
+
+    fn read_unchecked() -> Result<Self, String> {
+        Self::parse(&settings_directory()?.join("shortcuts.json"))
     }
 
     pub fn binding(&self, action: Action) -> Option<Shortcut> {
@@ -262,18 +267,23 @@ impl Settings {
     }
 
     fn read_from(path: &Path) -> Result<Self, String> {
+        let settings = Self::parse(path)?;
+        settings.validate()?;
+        Ok(settings)
+    }
+
+    /// Reads without checking the shortcuts, so that the editor can show a
+    /// conflict and let the person fix it.
+    fn parse(path: &Path) -> Result<Self, String> {
         let bytes = match fs::read(path) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Self::default()),
             Err(error) => return Err(format!("Reading KeyWiz settings: {error}")),
         };
-        let settings: Self = serde_json::from_slice(&bytes)
-            .map_err(|error| format!("Reading KeyWiz settings: {error}"))?;
-        settings.validate()?;
-        Ok(settings)
+        serde_json::from_slice(&bytes).map_err(|error| format!("Reading KeyWiz settings: {error}"))
     }
 
-    fn write_to(&self, path: &Path) -> Result<(), String> {
+    fn write_to(&self, path: &Path) -> Result<Option<PathBuf>, String> {
         self.validate()?;
         let parent = path
             .parent()
@@ -290,11 +300,26 @@ impl Settings {
             .map_err(|error| format!("Creating temporary KeyWiz settings: {error}"))?;
         let written = file.write_all(&body).and_then(|()| file.sync_all());
         drop(file);
-        if let Err(error) = written.and_then(|()| fs::rename(&temporary, path)) {
+        // A file KeyWiz cannot read may hold shortcuts worth keeping.
+        let aside = Self::read_from(path).is_err().then(|| {
+            let first = parent.join("shortcuts.unreadable.json");
+            if first.exists() {
+                parent.join(format!("shortcuts.unreadable.{}.json", temporary_suffix()))
+            } else {
+                first
+            }
+        });
+        let replaced = written.and_then(|()| {
+            if let Some(aside) = &aside {
+                fs::rename(path, aside)?;
+            }
+            fs::rename(&temporary, path)
+        });
+        if let Err(error) = replaced {
             let _ = fs::remove_file(&temporary);
             return Err(format!("Saving KeyWiz settings: {error}"));
         }
-        Ok(())
+        Ok(aside)
     }
 }
 
@@ -439,5 +464,33 @@ mod tests {
         fs::remove_file(&path).unwrap();
         fs::remove_dir(&directory).unwrap();
         result.unwrap();
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_is_set_aside_before_saving() {
+        let directory = std::env::temp_dir().join(format!("KeyWiz-test-{}", temporary_suffix()));
+        fs::create_dir(&directory).unwrap();
+        let path = directory.join("shortcuts.json");
+
+        let mut conflict = Settings::default();
+        conflict.set_binding(Action::FileWiz, conflict.binding(Action::Start));
+        let conflict = serde_json::to_string(&conflict).unwrap();
+        fs::write(&path, &conflict).unwrap();
+        assert!(Settings::read_from(&path).is_err());
+        assert!(
+            Settings::parse(&path)
+                .unwrap()
+                .issue(Action::FileWiz)
+                .is_some()
+        );
+        let first = Settings::default().write_to(&path).unwrap().unwrap();
+        assert_eq!(first, directory.join("shortcuts.unreadable.json"));
+
+        fs::write(&path, "{broken").unwrap();
+        let second = Settings::default().write_to(&path).unwrap().unwrap();
+        assert_eq!(fs::read_to_string(&first).unwrap(), conflict);
+        assert_eq!(fs::read_to_string(&second).unwrap(), "{broken");
+        assert_eq!(Settings::default().write_to(&path).unwrap(), None);
+        fs::remove_dir_all(directory).unwrap();
     }
 }

@@ -111,7 +111,14 @@ impl Editor {
         };
         let (draft, saved, notice) = match loaded {
             Ok(settings) => (settings.clone(), Some(settings), None),
-            Err(error) => (Settings::default(), None, Some((error, true))),
+            Err(error) => {
+                let (draft, help) = match Settings::read_unchecked() {
+                    Ok(draft) => (draft, "Change the shortcuts that are marked, then save."),
+                    Err(_) => (Settings::default(), "The defaults are shown."),
+                };
+                let notice = format!("{error} {help} Saving keeps your old file.");
+                (draft, None, Some((notice, true)))
+            }
         };
         Self {
             settings: SettingsState::on_page("shortcuts"),
@@ -142,9 +149,9 @@ impl Editor {
 
     fn save(&mut self) {
         match self.draft.save() {
-            Ok(()) => {
+            Ok(aside) => {
                 self.saved = Some(self.draft.clone());
-                self.notice = Some(if self.draft.apply_when_closed {
+                let (mut notice, error) = if self.draft.apply_when_closed {
                     match start_background_owner() {
                         Ok(()) => (
                             "Saved shortcuts. Starting the background shortcut service.".into(),
@@ -154,7 +161,14 @@ impl Editor {
                     }
                 } else {
                     ("Saved shortcuts.".into(), false)
-                });
+                };
+                if let Some(aside) = aside {
+                    notice = format!(
+                        "{notice} The file KeyWiz could not read is kept as {}.",
+                        aside.display()
+                    );
+                }
+                self.notice = Some((notice, error));
             }
             Err(error) => self.notice = Some((error, true)),
         }
@@ -499,6 +513,21 @@ const SHELL: &str = if cfg!(windows) {
     "shellwiz"
 };
 
+/// StartWiz unpacks every version of ShellWiz into a folder of its own.
+#[cfg(windows)]
+fn newest_from_startwiz(local: &std::path::Path) -> Option<std::path::PathBuf> {
+    let versions = local.join("StartWiz").join("Portable").join("ShellWiz");
+    std::fs::read_dir(versions)
+        .ok()?
+        .flatten()
+        .map(|version| version.path().join(SHELL))
+        .filter(|program| program.is_file())
+        .max_by_key(|program| {
+            let folder = program.parent()?.metadata().ok()?;
+            folder.modified().ok()
+        })
+}
+
 fn start_background_owner() -> Result<(), String> {
     let beside = std::env::current_exe()
         .map_err(|error| format!("Finding ShellWiz: {error}"))?
@@ -513,9 +542,13 @@ fn start_background_owner() -> Result<(), String> {
     let installed = std::env::var_os("LOCALAPPDATA")
         .map(std::path::PathBuf::from)
         .filter(|path| path.is_absolute())
-        .map(|path| path.join("Programs").join("ShellWiz").join(SHELL));
+        .into_iter()
+        .flat_map(|local| {
+            let own_setup = local.join("Programs").join("ShellWiz").join(SHELL);
+            std::iter::once(own_setup).chain(newest_from_startwiz(&local))
+        });
     let mut failure = None;
-    for candidate in [Some(beside), installed].into_iter().flatten() {
+    for candidate in std::iter::once(beside).chain(installed) {
         if !candidate.is_file() {
             continue;
         }
