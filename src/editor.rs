@@ -151,7 +151,7 @@ impl Editor {
         match self.draft.save() {
             Ok(aside) => {
                 self.saved = Some(self.draft.clone());
-                let (mut notice, error) = if self.draft.apply_when_closed {
+                let (mut notice, error) = if BACKGROUND && self.draft.apply_when_closed {
                     match start_background_owner() {
                         Ok(()) => (
                             "Saved shortcuts. Starting the background shortcut service.".into(),
@@ -362,33 +362,35 @@ impl Editor {
     }
 
     fn behavior(&mut self, ui: &mut egui::Ui, verify: bool) {
-        settings_card(
-            ui,
-            "Background shortcuts",
-            Some("Save changes to apply this preference."),
-            |ui| {
-                wiz_ui::switch(
-                    ui,
-                    &mut self.draft.apply_when_closed,
-                    "Keep shortcuts available when ShellWiz is closed",
-                );
-                if !verify
-                    && self.draft.apply_when_closed
-                    && ui
-                        .add_enabled(
-                            self.saved.as_ref() == Some(&self.draft),
-                            Button::secondary(Icon::Play, "Start background shortcuts"),
-                        )
-                        .clicked()
-                {
-                    self.notice = Some(match start_background_owner() {
-                        Ok(()) => ("Starting background shortcuts.".into(), false),
-                        Err(error) => (error, true),
-                    });
-                }
-            },
-        );
-        ui.add_space(8.);
+        if BACKGROUND {
+            settings_card(
+                ui,
+                "Background shortcuts",
+                Some("Save changes to apply this preference."),
+                |ui| {
+                    wiz_ui::switch(
+                        ui,
+                        &mut self.draft.apply_when_closed,
+                        "Keep shortcuts available when ShellWiz is closed",
+                    );
+                    if !verify
+                        && self.draft.apply_when_closed
+                        && ui
+                            .add_enabled(
+                                self.saved.as_ref() == Some(&self.draft),
+                                Button::secondary(Icon::Play, "Start background shortcuts"),
+                            )
+                            .clicked()
+                    {
+                        self.notice = Some(match start_background_owner() {
+                            Ok(()) => ("Starting background shortcuts.".into(), false),
+                            Err(error) => (error, true),
+                        });
+                    }
+                },
+            );
+            ui.add_space(8.);
+        }
         settings_card(ui, "Registration status", None, |ui| {
             if self.runtime.trim().is_empty() {
                 ui.weak("Status appears while ShellWiz owns shortcuts.");
@@ -507,6 +509,8 @@ fn shortcut_filter_combines_action_and_current_keys() {
     assert!(matches_filter(&profile, Action::Start, "unassigned"));
 }
 
+/// Only the Windows ShellWiz has a process for the shortcuts alone.
+const BACKGROUND: bool = cfg!(windows);
 const SHELL: &str = if cfg!(windows) {
     "shellwiz.exe"
 } else {

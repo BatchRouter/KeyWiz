@@ -44,7 +44,7 @@ Search and edit ShellWiz shortcuts.
 
 1. Open `keywiz.exe` and find an action such as **Open FileWiz**.
 2. Select a key, add Shift if desired, and choose **Save shortcuts**.
-3. Use the shortcut while ShellWiz is running. To enable it with the ShellWiz window closed, turn on **Keep shortcuts available when ShellWiz is closed** before saving.
+3. Use the shortcut while ShellWiz is running. On Windows, to use it with the ShellWiz window closed, turn on **Keep shortcuts available when ShellWiz is closed** before saving.
 
 For background shortcuts, install ShellWiz or place `shellwiz.exe` beside `keywiz.exe`. KeyWiz can edit preferences on its own. ShellWiz registers the shortcuts and performs their actions.
 
