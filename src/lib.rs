@@ -1,6 +1,7 @@
 //! Shared shortcut preferences and the KeyWiz editor.
 
 mod editor;
+mod keys;
 mod logo_pixels;
 
 use eframe::egui;
@@ -11,10 +12,8 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    MOD_ALT, MOD_CONTROL, MOD_SHIFT, VK_DOWN, VK_END, VK_HOME, VK_LEFT, VK_NEXT, VK_PRIOR,
-    VK_RETURN, VK_RIGHT, VK_SPACE, VK_UP,
-};
+
+use keys::*;
 
 pub use editor::run_editor;
 
@@ -300,11 +299,20 @@ impl Settings {
 }
 
 fn settings_directory() -> Result<PathBuf, String> {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .filter(|path| path.is_absolute())
-        .map(|path| path.join("KeyWiz"))
-        .ok_or_else(|| "The Windows local application data directory is unavailable.".to_owned())
+    let absolute = |name: &str| {
+        std::env::var_os(name)
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+    };
+    #[cfg(windows)]
+    let base = absolute("LOCALAPPDATA");
+    #[cfg(target_os = "macos")]
+    let base = absolute("HOME").map(|home| home.join("Library/Application Support"));
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let base =
+        absolute("XDG_CONFIG_HOME").or_else(|| absolute("HOME").map(|home| home.join(".config")));
+    base.map(|path| path.join("KeyWiz"))
+        .ok_or_else(|| "The local settings directory is unavailable.".to_owned())
 }
 
 fn temporary_suffix() -> String {

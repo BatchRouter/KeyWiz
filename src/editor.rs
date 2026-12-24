@@ -1,8 +1,4 @@
-use std::io;
-use std::mem::size_of;
-use std::os::windows::process::CommandExt;
 use std::process::Command;
-use std::ptr::null_mut;
 use std::sync::mpsc::{self, Sender};
 use std::time::{Duration, Instant};
 
@@ -12,11 +8,6 @@ use wiz_ui::{Button, Header, Product, icons::Icon};
 fn colors() -> wiz_ui::Palette {
     wiz_ui::theme::current(Product::KeyWiz)
 }
-use windows_sys::Win32::System::StationsAndDesktops::{
-    GetThreadDesktop, GetUserObjectInformationW, UOI_IO,
-};
-use windows_sys::Win32::System::Threading::{CREATE_NO_WINDOW, GetCurrentThreadId};
-
 use super::{Action, Settings, key_label, self_check, settings_directory, supported_keys};
 
 pub fn run_editor(verify: bool) -> Result<(), String> {
@@ -56,7 +47,19 @@ pub fn run_editor(verify: bool) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(not(windows))]
 fn require_inactive_desktop() -> Result<(), String> {
+    Err("KeyWiz render verification runs on a disposable Windows desktop only.".into())
+}
+
+#[cfg(windows)]
+fn require_inactive_desktop() -> Result<(), String> {
+    use std::{io, mem::size_of, ptr::null_mut};
+    use windows_sys::Win32::System::StationsAndDesktops::{
+        GetThreadDesktop, GetUserObjectInformationW, UOI_IO,
+    };
+    use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+
     let desktop = unsafe { GetThreadDesktop(GetCurrentThreadId()) };
     let mut active = 1i32;
     if desktop.is_null()
@@ -488,24 +491,40 @@ fn shortcut_filter_combines_action_and_current_keys() {
     assert!(matches_filter(&profile, Action::Start, "unassigned"));
 }
 
+const SHELL: &str = if cfg!(windows) {
+    "shellwiz.exe"
+} else {
+    "shellwiz"
+};
+
 fn start_background_owner() -> Result<(), String> {
     let beside = std::env::current_exe()
         .map_err(|error| format!("Finding ShellWiz: {error}"))?
-        .with_file_name("shellwiz.exe");
+        .with_file_name(SHELL);
+    #[cfg(not(windows))]
+    let installed = std::env::var_os("PATH").and_then(|path| {
+        std::env::split_paths(&path)
+            .map(|directory| directory.join(SHELL))
+            .find(|candidate| candidate.is_absolute() && candidate.is_file())
+    });
+    #[cfg(windows)]
     let installed = std::env::var_os("LOCALAPPDATA")
         .map(std::path::PathBuf::from)
         .filter(|path| path.is_absolute())
-        .map(|path| path.join("Programs").join("ShellWiz").join("shellwiz.exe"));
+        .map(|path| path.join("Programs").join("ShellWiz").join(SHELL));
     let mut failure = None;
     for candidate in [Some(beside), installed].into_iter().flatten() {
         if !candidate.is_file() {
             continue;
         }
-        match Command::new(&candidate)
-            .arg("--keys")
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn()
+        let mut command = Command::new(&candidate);
+        command.arg("--keys");
+        #[cfg(windows)]
         {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW);
+        }
+        match command.spawn() {
             Ok(_) => return Ok(()),
             Err(error) => {
                 failure = Some(format!(
@@ -516,6 +535,8 @@ fn start_background_owner() -> Result<(), String> {
         }
     }
     Err(failure.unwrap_or_else(|| {
-        "Install ShellWiz or place shellwiz.exe next to KeyWiz to run shortcuts in the background.".into()
+        format!(
+            "Install ShellWiz or place {SHELL} next to KeyWiz to run shortcuts in the background."
+        )
     }))
 }
