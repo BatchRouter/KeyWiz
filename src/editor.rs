@@ -18,7 +18,7 @@ pub fn run_editor(verify: bool) -> Result<(), String> {
     }
 
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
+        viewport: wiz_ui::frameless(egui::ViewportBuilder::default())
             .with_inner_size([930.0, 740.0])
             .with_min_inner_size([670.0, 480.0])
             .with_icon(crate::desktop_icon())
@@ -393,37 +393,39 @@ impl eframe::App for Editor {
         }
         let ctx = ui.ctx().clone();
         ui.painter().rect_filled(ui.max_rect(), 0, colors().bg);
-        Header::new(Product::KeyWiz).show_inside(ui, |bar| {
-            bar.leading(|ui| {
-                if ui
-                    .add(Button::icon(Icon::Settings, "Settings (Ctrl+,)"))
-                    .clicked()
-                {
-                    self.settings.select("shortcuts");
-                }
+        Header::new(Product::KeyWiz)
+            .window()
+            .show_inside(ui, |bar| {
+                bar.leading(|ui| {
+                    if ui
+                        .add(Button::icon(Icon::Settings, "Settings (Ctrl+,)"))
+                        .clicked()
+                    {
+                        self.settings.select("shortcuts");
+                    }
+                });
+                bar.trailing(|ui| {
+                    let ready =
+                        self.saved.as_ref() != Some(&self.draft) && self.draft.validate().is_ok();
+                    if ui
+                        .add_enabled(ready, Button::primary(Icon::Check, "Save shortcuts"))
+                        .clicked()
+                        && !verify
+                    {
+                        self.save();
+                    }
+                    if ui.add(Button::quiet(Icon::Refresh, "Reload")).clicked() && !verify {
+                        self.reload();
+                    }
+                    if ui
+                        .add(Button::quiet(Icon::Recovery, "Restore defaults"))
+                        .clicked()
+                    {
+                        self.draft = Settings::default();
+                        self.notice = None;
+                    }
+                });
             });
-            bar.trailing(|ui| {
-                let ready =
-                    self.saved.as_ref() != Some(&self.draft) && self.draft.validate().is_ok();
-                if ui
-                    .add_enabled(ready, Button::primary(Icon::Check, "Save shortcuts"))
-                    .clicked()
-                    && !verify
-                {
-                    self.save();
-                }
-                if ui.add(Button::quiet(Icon::Refresh, "Reload")).clicked() && !verify {
-                    self.reload();
-                }
-                if ui
-                    .add(Button::quiet(Icon::Recovery, "Restore defaults"))
-                    .clicked()
-                {
-                    self.draft = Settings::default();
-                    self.notice = None;
-                }
-            });
-        });
         if ctx.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, egui::Key::Comma)) {
             self.settings.select("shortcuts");
         }
