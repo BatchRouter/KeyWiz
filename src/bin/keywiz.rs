@@ -4,9 +4,13 @@ fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let result = match args.as_slice() {
         [] => keywiz::run_editor(false),
+        [arg] if arg == "--version" => {
+            println!("keywiz {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
         [arg] if arg == "--self-check" => keywiz::self_check(),
         [arg] if arg == "--verify-ui" => keywiz::run_editor(true),
-        _ => Err("Usage: keywiz [--self-check | --verify-ui]".into()),
+        _ => Err("Usage: keywiz [--version | --self-check | --verify-ui]".into()),
     };
     if let Err(error) = result {
         #[cfg(windows)]
