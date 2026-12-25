@@ -17,12 +17,16 @@ eframe = { version = "0.34.3", default-features = false, features = ["default_fo
 png = "0.18"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "1fa481a1c7085cf87942520ec73e61e03dbf0997" }
+wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "94eb24ce4cdb07f0fa1cef0663ba0115186c63ef" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "0.34.3", default-features = false, features = ["wayland", "x11"] }
+
+[target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.2", features = [
     "Win32_Foundation",
     "Win32_System_StationsAndDesktops",
     "Win32_System_Threading",
-    "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }
 
@@ -32,3 +36,7 @@ winresource = "0.1.34"
 [profile.release]
 lto = "thin"
 strip = "symbols"
+
+# Keeps the scale of the screen on Linux. See third-party/README.md in CoreWiz.
+[patch.crates-io]
+winit = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "94eb24ce4cdb07f0fa1cef0663ba0115186c63ef" }

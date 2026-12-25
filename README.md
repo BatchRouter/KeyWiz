@@ -44,7 +44,7 @@ Search and edit ShellWiz shortcuts.
 
 1. Open `keywiz.exe` and find an action such as **Open FileWiz**.
 2. Select a key, add Shift if desired, and choose **Save shortcuts**.
-3. Use the shortcut while ShellWiz is running. To enable it with the ShellWiz window closed, turn on **Keep shortcuts available when ShellWiz is closed** before saving.
+3. Use the shortcut while ShellWiz is running. On Windows, to use it with the ShellWiz window closed, turn on **Keep shortcuts available when ShellWiz is closed** before saving.
 
 For background shortcuts, install ShellWiz or place `shellwiz.exe` beside `keywiz.exe`. KeyWiz can edit preferences on its own. ShellWiz registers the shortcuts and performs their actions.
 
@@ -53,7 +53,7 @@ For background shortcuts, install ShellWiz or place `shellwiz.exe` beside `keywi
 - Filter shortcuts by action or key, assign or clear a binding, and restore defaults.
 - Check duplicate assignments before saving and see registration status reported by ShellWiz.
 - Use ShellWiz Start, FileWiz, desktop and window controls from configurable Ctrl+Alt combinations. Windows shortcuts such as Alt+Tab and Win+E remain available.
-- Settings are stored in `%LOCALAPPDATA%\KeyWiz\shortcuts.json` and shared with ShellWiz.
+- Settings are stored in `%LOCALAPPDATA%\KeyWiz\shortcuts.json` and shared with ShellWiz. If KeyWiz cannot read that file, saving keeps the old one as `shortcuts.unreadable.json` in the same folder.
 
 ## Research and benchmarks
 
