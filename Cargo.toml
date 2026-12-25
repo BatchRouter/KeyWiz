@@ -1,6 +1,6 @@
 [package]
 name = "keywiz"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2024"
 description = "Windows shortcut editor and settings for ShellWiz"
 authors = ["KeyWiz contributors"]
