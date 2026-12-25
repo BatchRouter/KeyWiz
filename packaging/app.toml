@@ -1,0 +1,24 @@
+# What BuildWiz needs to know about KeyWiz. All settings:
+# https://github.com/BatchRouter/BuildWiz#settings
+name = "KeyWiz"
+id = "com.batchrouter.KeyWiz"
+publisher = "BatchRouter <hello@batchrouter.com>"
+publisher-url = "https://batchrouter.com"
+git-libraries = ["BatchRouter/CoreWiz"]
+systems = ["windows-x64", "windows-arm64"]
+# StartWiz and the website know the ZIP by this name.
+archives = "KeyWiz-{system}"
+# Take this out for the first release that is not a preview.
+preview = true
+summary = "Edit the keyboard shortcuts of ShellWiz"
+description = """
+KeyWiz lists the actions of ShellWiz and lets you give each one a
+shortcut. It shows which keys are taken before you save."""
+
+[windows]
+# Never change it: an update finds the installed copy by this id.
+id = "E6340AAE-88EC-49BD-8944-71DFFF8923D6"
+
+[test]
+# The code also has to work on Linux, where there are no files for it yet.
+also = ["linux"]

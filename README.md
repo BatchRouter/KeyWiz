@@ -4,35 +4,29 @@
 
 ## Install
 
-**[Download the universal installer for KeyWiz (.ewz)](https://github.com/BatchRouter/StartWiz/releases/latest/download/StartWiz-Setup.ewz)**
+**[Download the universal installer for KeyWiz (.ewz)](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.0/KeyWiz-Setup.ewz)**
 
-Windows 11 x64 only.
+Windows 11 on x64 and ARM64. This is a preview.
 
-Open the file with [ExeWiz](https://batchrouter.github.io/ExeWiz/). In StartWiz, select KeyWiz and choose **Install**. The download requires an internet connection. [Installer SHA-256 checksums](https://github.com/BatchRouter/StartWiz/releases/latest/download/SHA256SUMS)
+Open the file with [ExeWiz](https://batchrouter.github.io/ExeWiz/) and choose **Install**.
 
-
----
-
-**Windows 11 x64 · v0.1.5 preview**
-
-Run in PowerShell from the folder where you want the preview files.
+Or run this in PowerShell. It checks the setup against the list of checksums and installs KeyWiz for your account.
 
 ```powershell
-& {
-    $ErrorActionPreference = 'Stop'
-    $folder = (New-Item -ItemType Directory ('KeyWiz-v0.1.5-' + [guid]::NewGuid().ToString('N').Substring(0, 8))).FullName
-    $zip = Join-Path $folder 'KeyWiz-windows-x64.zip'
-    Invoke-WebRequest 'https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.5/KeyWiz-windows-x64.zip' -UseBasicParsing -OutFile $zip
-    $sums = Join-Path $folder 'SHA256SUMS'
-    Invoke-WebRequest 'https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.5/SHA256SUMS' -UseBasicParsing -OutFile $sums
-    $expected = ((Get-Content -LiteralPath $sums) -match 'KeyWiz-windows-x64\.zip$' -split '\s+')[0]
-    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) { throw 'ZIP checksum mismatch' }
-    Expand-Archive -LiteralPath $zip -DestinationPath $folder
-    & (Join-Path $folder 'KeyWiz.exe')
-}
+irm https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.0/install.ps1 | iex
 ```
 
-This is the portable preview. Open KeyWiz.exe again from the extracted folder. Install ShellWiz to run your assigned actions. [Download ZIP](https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.5/KeyWiz-windows-x64.zip) · [SHA-256 manifest](https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.5/SHA256SUMS)
+### Downloads
+
+| System | Installer | Without installing |
+| --- | --- | --- |
+| Every system, with [ExeWiz](https://github.com/BatchRouter/ExeWiz) | [KeyWiz-Setup.ewz](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.0/KeyWiz-Setup.ewz) |  |
+| Windows x64 | [Setup](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.0/keywiz-windows-x64-setup.exe) | [ZIP](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.0/KeyWiz-windows-x64.zip) |
+| Windows ARM64 | [Setup](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.0/keywiz-windows-arm64-setup.exe) | [ZIP](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.0/KeyWiz-windows-arm64.zip) |
+
+The ZIP runs without installing. Extract all files and open `keywiz.exe`. Compare a file with [SHA256SUMS](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.0/SHA256SUMS) before you open it. The programs are not signed by Microsoft, so SmartScreen can warn about them.
+
+Install ShellWiz to run your assigned actions.
 
 From a source checkout with Rust and Windows build tools, you can also run `cargo install --path . --locked` and launch keywiz.exe from Cargo’s bin directory.
 
@@ -44,11 +38,11 @@ Search and edit ShellWiz shortcuts.
 
 ## Quick start
 
-1. Open `keywiz.exe` and find an action such as **Open FileWiz**.
+1. Open KeyWiz from the Start menu and find an action such as **Open FileWiz**.
 2. Select a key, add Shift if desired, and choose **Save shortcuts**.
 3. Use the shortcut while ShellWiz is running. On Windows, to use it with the ShellWiz window closed, turn on **Keep shortcuts available when ShellWiz is closed** before saving.
 
-For background shortcuts, install ShellWiz or place `shellwiz.exe` beside `keywiz.exe`. KeyWiz can edit preferences on its own. ShellWiz registers the shortcuts and performs their actions.
+For background shortcuts, install ShellWiz or place `ShellWiz.exe` beside `keywiz.exe`. KeyWiz can edit preferences on its own. ShellWiz registers the shortcuts and performs their actions.
 
 ## Features
 
