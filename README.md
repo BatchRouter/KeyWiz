@@ -13,18 +13,18 @@ Open the file with [ExeWiz](https://batchrouter.github.io/ExeWiz/). In StartWiz,
 
 ---
 
-**Windows 11 x64 · v0.1.4 preview**
+**Windows 11 x64 · v0.1.5 preview**
 
 Run in PowerShell from the folder where you want the preview files.
 
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $folder = (New-Item -ItemType Directory ('KeyWiz-v0.1.4-' + [guid]::NewGuid().ToString('N').Substring(0, 8))).FullName
+    $folder = (New-Item -ItemType Directory ('KeyWiz-v0.1.5-' + [guid]::NewGuid().ToString('N').Substring(0, 8))).FullName
     $zip = Join-Path $folder 'KeyWiz-windows-x64.zip'
-    Invoke-WebRequest 'https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.4/KeyWiz-windows-x64.zip' -UseBasicParsing -OutFile $zip
+    Invoke-WebRequest 'https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.5/KeyWiz-windows-x64.zip' -UseBasicParsing -OutFile $zip
     $sums = Join-Path $folder 'SHA256SUMS'
-    Invoke-WebRequest 'https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.4/SHA256SUMS' -UseBasicParsing -OutFile $sums
+    Invoke-WebRequest 'https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.5/SHA256SUMS' -UseBasicParsing -OutFile $sums
     $expected = ((Get-Content -LiteralPath $sums) -match 'KeyWiz-windows-x64\.zip$' -split '\s+')[0]
     if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) { throw 'ZIP checksum mismatch' }
     Expand-Archive -LiteralPath $zip -DestinationPath $folder
@@ -32,7 +32,7 @@ Run in PowerShell from the folder where you want the preview files.
 }
 ```
 
-This is the portable preview. Open KeyWiz.exe again from the extracted folder. Install ShellWiz to run your assigned actions. [Download ZIP](https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.4/KeyWiz-windows-x64.zip) · [SHA-256 manifest](https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.4/SHA256SUMS)
+This is the portable preview. Open KeyWiz.exe again from the extracted folder. Install ShellWiz to run your assigned actions. [Download ZIP](https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.5/KeyWiz-windows-x64.zip) · [SHA-256 manifest](https://github.com/BatchRouter/KeyWiz/releases/download/v0.1.5/SHA256SUMS)
 
 From a source checkout with Rust and Windows build tools, you can also run `cargo install --path . --locked` and launch keywiz.exe from Cargo’s bin directory.
 
