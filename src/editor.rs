@@ -1,8 +1,4 @@
-use std::io;
-use std::mem::size_of;
-use std::os::windows::process::CommandExt;
 use std::process::Command;
-use std::ptr::null_mut;
 use std::sync::mpsc::{self, Sender};
 use std::time::{Duration, Instant};
 
@@ -12,11 +8,6 @@ use wiz_ui::{Button, Header, Product, icons::Icon};
 fn colors() -> wiz_ui::Palette {
     wiz_ui::theme::current(Product::KeyWiz)
 }
-use windows_sys::Win32::System::StationsAndDesktops::{
-    GetThreadDesktop, GetUserObjectInformationW, UOI_IO,
-};
-use windows_sys::Win32::System::Threading::{CREATE_NO_WINDOW, GetCurrentThreadId};
-
 use super::{Action, Settings, key_label, self_check, settings_directory, supported_keys};
 
 pub fn run_editor(verify: bool) -> Result<(), String> {
@@ -27,7 +18,7 @@ pub fn run_editor(verify: bool) -> Result<(), String> {
     }
 
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
+        viewport: wiz_ui::frameless(egui::ViewportBuilder::default())
             .with_inner_size([930.0, 740.0])
             .with_min_inner_size([670.0, 480.0])
             .with_icon(crate::desktop_icon())
@@ -56,7 +47,19 @@ pub fn run_editor(verify: bool) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(not(windows))]
 fn require_inactive_desktop() -> Result<(), String> {
+    Err("KeyWiz render verification runs on a disposable Windows desktop only.".into())
+}
+
+#[cfg(windows)]
+fn require_inactive_desktop() -> Result<(), String> {
+    use std::{io, mem::size_of, ptr::null_mut};
+    use windows_sys::Win32::System::StationsAndDesktops::{
+        GetThreadDesktop, GetUserObjectInformationW, UOI_IO,
+    };
+    use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+
     let desktop = unsafe { GetThreadDesktop(GetCurrentThreadId()) };
     let mut active = 1i32;
     if desktop.is_null()
@@ -108,7 +111,14 @@ impl Editor {
         };
         let (draft, saved, notice) = match loaded {
             Ok(settings) => (settings.clone(), Some(settings), None),
-            Err(error) => (Settings::default(), None, Some((error, true))),
+            Err(error) => {
+                let (draft, help) = match Settings::read_unchecked() {
+                    Ok(draft) => (draft, "Change the shortcuts that are marked, then save."),
+                    Err(_) => (Settings::default(), "The defaults are shown."),
+                };
+                let notice = format!("{error} {help} Saving keeps your old file.");
+                (draft, None, Some((notice, true)))
+            }
         };
         Self {
             settings: SettingsState::on_page("shortcuts"),
@@ -139,9 +149,9 @@ impl Editor {
 
     fn save(&mut self) {
         match self.draft.save() {
-            Ok(()) => {
+            Ok(aside) => {
                 self.saved = Some(self.draft.clone());
-                self.notice = Some(if self.draft.apply_when_closed {
+                let (mut notice, error) = if BACKGROUND && self.draft.apply_when_closed {
                     match start_background_owner() {
                         Ok(()) => (
                             "Saved shortcuts. Starting the background shortcut service.".into(),
@@ -151,7 +161,14 @@ impl Editor {
                     }
                 } else {
                     ("Saved shortcuts.".into(), false)
-                });
+                };
+                if let Some(aside) = aside {
+                    notice = format!(
+                        "{notice} The file KeyWiz could not read is kept as {}.",
+                        aside.display()
+                    );
+                }
+                self.notice = Some((notice, error));
             }
             Err(error) => self.notice = Some((error, true)),
         }
@@ -345,33 +362,35 @@ impl Editor {
     }
 
     fn behavior(&mut self, ui: &mut egui::Ui, verify: bool) {
-        settings_card(
-            ui,
-            "Background shortcuts",
-            Some("Save changes to apply this preference."),
-            |ui| {
-                wiz_ui::switch(
-                    ui,
-                    &mut self.draft.apply_when_closed,
-                    "Keep shortcuts available when ShellWiz is closed",
-                );
-                if !verify
-                    && self.draft.apply_when_closed
-                    && ui
-                        .add_enabled(
-                            self.saved.as_ref() == Some(&self.draft),
-                            Button::secondary(Icon::Play, "Start background shortcuts"),
-                        )
-                        .clicked()
-                {
-                    self.notice = Some(match start_background_owner() {
-                        Ok(()) => ("Starting background shortcuts.".into(), false),
-                        Err(error) => (error, true),
-                    });
-                }
-            },
-        );
-        ui.add_space(8.);
+        if BACKGROUND {
+            settings_card(
+                ui,
+                "Background shortcuts",
+                Some("Save changes to apply this preference."),
+                |ui| {
+                    wiz_ui::switch(
+                        ui,
+                        &mut self.draft.apply_when_closed,
+                        "Keep shortcuts available when ShellWiz is closed",
+                    );
+                    if !verify
+                        && self.draft.apply_when_closed
+                        && ui
+                            .add_enabled(
+                                self.saved.as_ref() == Some(&self.draft),
+                                Button::secondary(Icon::Play, "Start background shortcuts"),
+                            )
+                            .clicked()
+                    {
+                        self.notice = Some(match start_background_owner() {
+                            Ok(()) => ("Starting background shortcuts.".into(), false),
+                            Err(error) => (error, true),
+                        });
+                    }
+                },
+            );
+            ui.add_space(8.);
+        }
         settings_card(ui, "Registration status", None, |ui| {
             if self.runtime.trim().is_empty() {
                 ui.weak("Status appears while ShellWiz owns shortcuts.");
@@ -390,37 +409,42 @@ impl eframe::App for Editor {
         }
         let ctx = ui.ctx().clone();
         ui.painter().rect_filled(ui.max_rect(), 0, colors().bg);
-        Header::new(Product::KeyWiz).show_inside(ui, |bar| {
-            bar.leading(|ui| {
-                if ui
-                    .add(Button::icon(Icon::Settings, "Settings (Ctrl+,)"))
-                    .clicked()
-                {
-                    self.settings.select("shortcuts");
-                }
+        // Next to the name and the main button there is room for icons only in a small window.
+        let names = ui.available_width() >= 760.0;
+        let short = move |icon, label| {
+            let button = Button::quiet(icon, label);
+            if names { button } else { button.icon_only() }
+        };
+        Header::new(Product::KeyWiz)
+            .window()
+            .show_inside(ui, |bar| {
+                bar.leading(|ui| {
+                    if ui
+                        .add(Button::icon(Icon::Settings, "Settings (Ctrl+,)"))
+                        .clicked()
+                    {
+                        self.settings.select("shortcuts");
+                    }
+                });
+                bar.trailing(|ui| {
+                    let ready =
+                        self.saved.as_ref() != Some(&self.draft) && self.draft.validate().is_ok();
+                    if ui
+                        .add_enabled(ready, Button::primary(Icon::Check, "Save shortcuts"))
+                        .clicked()
+                        && !verify
+                    {
+                        self.save();
+                    }
+                    if ui.add(short(Icon::Refresh, "Reload")).clicked() && !verify {
+                        self.reload();
+                    }
+                    if ui.add(short(Icon::Recovery, "Restore defaults")).clicked() {
+                        self.draft = Settings::default();
+                        self.notice = None;
+                    }
+                });
             });
-            bar.trailing(|ui| {
-                let ready =
-                    self.saved.as_ref() != Some(&self.draft) && self.draft.validate().is_ok();
-                if ui
-                    .add_enabled(ready, Button::primary(Icon::Check, "Save shortcuts"))
-                    .clicked()
-                    && !verify
-                {
-                    self.save();
-                }
-                if ui.add(Button::quiet(Icon::Refresh, "Reload")).clicked() && !verify {
-                    self.reload();
-                }
-                if ui
-                    .add(Button::quiet(Icon::Recovery, "Restore defaults"))
-                    .clicked()
-                {
-                    self.draft = Settings::default();
-                    self.notice = None;
-                }
-            });
-        });
         if ctx.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, egui::Key::Comma)) {
             self.settings.select("shortcuts");
         }
@@ -488,24 +512,61 @@ fn shortcut_filter_combines_action_and_current_keys() {
     assert!(matches_filter(&profile, Action::Start, "unassigned"));
 }
 
+/// Only the Windows ShellWiz has a process for the shortcuts alone.
+const BACKGROUND: bool = cfg!(windows);
+const SHELL: &str = if cfg!(windows) {
+    "shellwiz.exe"
+} else {
+    "shellwiz"
+};
+
+/// StartWiz unpacks every version of ShellWiz into a folder of its own.
+#[cfg(windows)]
+fn newest_from_startwiz(local: &std::path::Path) -> Option<std::path::PathBuf> {
+    let versions = local.join("StartWiz").join("Portable").join("ShellWiz");
+    std::fs::read_dir(versions)
+        .ok()?
+        .flatten()
+        .map(|version| version.path().join(SHELL))
+        .filter(|program| program.is_file())
+        .max_by_key(|program| {
+            let folder = program.parent()?.metadata().ok()?;
+            folder.modified().ok()
+        })
+}
+
 fn start_background_owner() -> Result<(), String> {
     let beside = std::env::current_exe()
         .map_err(|error| format!("Finding ShellWiz: {error}"))?
-        .with_file_name("shellwiz.exe");
+        .with_file_name(SHELL);
+    #[cfg(not(windows))]
+    let installed = std::env::var_os("PATH").and_then(|path| {
+        std::env::split_paths(&path)
+            .map(|directory| directory.join(SHELL))
+            .find(|candidate| candidate.is_absolute() && candidate.is_file())
+    });
+    #[cfg(windows)]
     let installed = std::env::var_os("LOCALAPPDATA")
         .map(std::path::PathBuf::from)
         .filter(|path| path.is_absolute())
-        .map(|path| path.join("Programs").join("ShellWiz").join("shellwiz.exe"));
+        .into_iter()
+        .flat_map(|local| {
+            let own_setup = local.join("Programs").join("ShellWiz").join(SHELL);
+            std::iter::once(own_setup).chain(newest_from_startwiz(&local))
+        });
     let mut failure = None;
-    for candidate in [Some(beside), installed].into_iter().flatten() {
+    for candidate in std::iter::once(beside).chain(installed) {
         if !candidate.is_file() {
             continue;
         }
-        match Command::new(&candidate)
-            .arg("--keys")
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn()
+        let mut command = Command::new(&candidate);
+        command.arg("--keys");
+        #[cfg(windows)]
         {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW);
+        }
+        match command.spawn() {
             Ok(_) => return Ok(()),
             Err(error) => {
                 failure = Some(format!(
@@ -516,6 +577,54 @@ fn start_background_owner() -> Result<(), String> {
         }
     }
     Err(failure.unwrap_or_else(|| {
-        "Install ShellWiz or place shellwiz.exe next to KeyWiz to run shortcuts in the background.".into()
+        format!(
+            "Install ShellWiz or place {SHELL} next to KeyWiz to run shortcuts in the background."
+        )
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::egui;
+
+    /// The header's buttons stay apart at every width.
+    #[test]
+    fn header_buttons_stay_apart() {
+        let ctx = egui::Context::default();
+        crate::configure_ui(&ctx, false);
+        let mut app = Editor::new(None);
+        let mut frame = eframe::Frame::_new_kittest();
+        for width in (670..=1300).step_by(5) {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(width as f32, 540.0),
+                )),
+                ..Default::default()
+            };
+            let _ = ctx.run_ui(input, |ui| eframe::App::ui(&mut app, ui, &mut frame));
+            let buttons: Vec<egui::Rect> = ctx.viewport(|viewport| {
+                let layers = viewport.prev_pass.widgets.layers();
+                layers
+                    .flat_map(|(_, widgets)| widgets)
+                    .filter(|widget| {
+                        widget.sense.senses_click()
+                            && !widget.sense.senses_drag()
+                            // The edges that resize the window are lower than any button.
+                            && widget.rect.height() > 20.0
+                            && widget.rect.bottom() < wiz_ui::header::HEIGHT
+                    })
+                    .map(|widget| widget.rect)
+                    .collect()
+            });
+            assert!(buttons.len() >= 7, "{width}: {buttons:?}");
+            for (index, a) in buttons.iter().enumerate() {
+                for b in &buttons[index + 1..] {
+                    let apart = !a.expand(0.9).intersects(b.expand(0.9));
+                    assert!(apart, "{width}: {a:?} and {b:?}");
+                }
+            }
+        }
+    }
 }
