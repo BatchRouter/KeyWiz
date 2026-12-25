@@ -409,6 +409,12 @@ impl eframe::App for Editor {
         }
         let ctx = ui.ctx().clone();
         ui.painter().rect_filled(ui.max_rect(), 0, colors().bg);
+        // Next to the name and the main button there is room for icons only in a small window.
+        let names = ui.available_width() >= 760.0;
+        let short = move |icon, label| {
+            let button = Button::quiet(icon, label);
+            if names { button } else { button.icon_only() }
+        };
         Header::new(Product::KeyWiz)
             .window()
             .show_inside(ui, |bar| {
@@ -430,13 +436,10 @@ impl eframe::App for Editor {
                     {
                         self.save();
                     }
-                    if ui.add(Button::quiet(Icon::Refresh, "Reload")).clicked() && !verify {
+                    if ui.add(short(Icon::Refresh, "Reload")).clicked() && !verify {
                         self.reload();
                     }
-                    if ui
-                        .add(Button::quiet(Icon::Recovery, "Restore defaults"))
-                        .clicked()
-                    {
+                    if ui.add(short(Icon::Recovery, "Restore defaults")).clicked() {
                         self.draft = Settings::default();
                         self.notice = None;
                     }
@@ -578,4 +581,50 @@ fn start_background_owner() -> Result<(), String> {
             "Install ShellWiz or place {SHELL} next to KeyWiz to run shortcuts in the background."
         )
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::egui;
+
+    /// The header's buttons stay apart at every width.
+    #[test]
+    fn header_buttons_stay_apart() {
+        let ctx = egui::Context::default();
+        crate::configure_ui(&ctx, false);
+        let mut app = Editor::new(None);
+        let mut frame = eframe::Frame::_new_kittest();
+        for width in (670..=1300).step_by(5) {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(width as f32, 540.0),
+                )),
+                ..Default::default()
+            };
+            let _ = ctx.run_ui(input, |ui| eframe::App::ui(&mut app, ui, &mut frame));
+            let buttons: Vec<egui::Rect> = ctx.viewport(|viewport| {
+                let layers = viewport.prev_pass.widgets.layers();
+                layers
+                    .flat_map(|(_, widgets)| widgets)
+                    .filter(|widget| {
+                        widget.sense.senses_click()
+                            && !widget.sense.senses_drag()
+                            // The edges that resize the window are lower than any button.
+                            && widget.rect.height() > 20.0
+                            && widget.rect.bottom() < wiz_ui::header::HEIGHT
+                    })
+                    .map(|widget| widget.rect)
+                    .collect()
+            });
+            assert!(buttons.len() >= 7, "{width}: {buttons:?}");
+            for (index, a) in buttons.iter().enumerate() {
+                for b in &buttons[index + 1..] {
+                    let apart = !a.expand(0.9).intersects(b.expand(0.9));
+                    assert!(apart, "{width}: {a:?} and {b:?}");
+                }
+            }
+        }
+    }
 }
