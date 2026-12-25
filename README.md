@@ -71,6 +71,8 @@ cargo test --locked
 
 The portable executable is `target\release\keywiz.exe`. The `--verify-ui` command requires a harness that launches KeyWiz on a non-input desktop. It captures its rendered frame to `evidence\keywiz.png` under the working directory.
 
+To see changes in the window while you write them, use [live mode](https://github.com/BatchRouter/CoreWiz/blob/dev/AI/instructions/live.md) from CoreWiz.
+
 ## The Wiz family
 
 Find related applications through [StartWiz](https://batchrouter.github.io/StartWiz/). [CoreWiz](https://github.com/BatchRouter/CoreWiz) provides shared libraries, and [ShellWiz](https://github.com/BatchRouter/ShellWiz) runs the shortcuts.
