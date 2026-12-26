@@ -17,7 +17,7 @@ eframe = { version = "0.34.3", default-features = false, features = ["default_fo
 png = "0.18"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "4a80e3d38a34eeee9510dc6acce190ee5472d2af" }
+wiz-ui = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "a1c64b36273029006ba76fe4d530f561acd28074" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 eframe = { version = "0.34.3", default-features = false, features = ["wayland", "x11"] }
@@ -39,4 +39,4 @@ strip = "symbols"
 
 # Keeps the scale of the screen on Linux. See third-party/README.md in CoreWiz.
 [patch.crates-io]
-winit = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "4a80e3d38a34eeee9510dc6acce190ee5472d2af" }
+winit = { git = "https://github.com/BatchRouter/CoreWiz.git", rev = "a1c64b36273029006ba76fe4d530f561acd28074" }
