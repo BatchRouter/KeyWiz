@@ -26,7 +26,7 @@ pub fn run_editor(verify: bool) -> Result<(), String> {
         persist_window: false,
         ..Default::default()
     };
-    eframe::run_native(
+    wiz_ui::start::open(
         "KeyWiz",
         options,
         Box::new(move |cc| {
@@ -36,8 +36,7 @@ pub fn run_editor(verify: bool) -> Result<(), String> {
             crate::configure_ui(&cc.egui_ctx, verify);
             Ok(Box::new(Editor::new(verify.then_some(results))))
         }),
-    )
-    .map_err(|error| format!("Opening KeyWiz: {error}"))?;
+    )?;
 
     if verify {
         return result
