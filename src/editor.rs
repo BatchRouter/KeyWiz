@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use eframe::egui;
 use wiz_ui::settings::{SettingsPage, SettingsState, settings_card, settings_view};
-use wiz_ui::{Button, Header, Product, icons::Icon};
+use wiz_ui::{Button, Dropdown, Empty, Header, Notice, Product, SearchField, icons::Icon};
 fn colors() -> wiz_ui::Palette {
     wiz_ui::theme::current(Product::KeyWiz)
 }
@@ -197,29 +197,27 @@ impl Editor {
                 egui::Layout::left_to_right(egui::Align::Center),
                 |ui| {
                     ui.allocate_ui_with_layout(
-                        egui::vec2((row_width - 270.).max(95.), wiz_ui::CONTROL_HEIGHT),
+                        egui::vec2((row_width - 310.).max(95.), wiz_ui::CONTROL_HEIGHT),
                         egui::Layout::left_to_right(egui::Align::Center),
                         |ui| {
-                            ui.add(egui::Label::new(action.label()).truncate())
+                            ui.add(egui::Label::new(action.label()).wrap())
                                 .on_hover_text(action.label())
                         },
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let mut key = current.map(|shortcut| shortcut.key);
-                        egui::ComboBox::from_id_salt("key")
-                            .width(102.0)
-                            .selected_text(
-                                key.and_then(key_label)
-                                    .unwrap_or_else(|| "Unassigned".to_owned()),
-                            )
-                            .show_ui(ui, |ui| {
-                                ui.selectable_value(&mut key, None, "Unassigned");
-                                for item in supported_keys() {
-                                    if let Some(label) = key_label(item) {
-                                        ui.selectable_value(&mut key, Some(item), label);
-                                    }
-                                }
-                            });
+                        // A file can hold a key that is not offered.
+                        let unknown = key.filter(|&key| key_label(key).is_none());
+                        let names: Vec<_> = unknown
+                            .map(|key| (key, format!("Key {key}")))
+                            .into_iter()
+                            .chain(supported_keys().filter_map(|key| Some((key, key_label(key)?))))
+                            .collect();
+                        let keys: Vec<_> = std::iter::once((None, "Unassigned"))
+                            .chain(names.iter().map(|(key, name)| (Some(*key), name.as_str())))
+                            .collect();
+                        let spoken = format!("{} key", action.label());
+                        ui.add(Dropdown::new(&spoken, &mut key, &keys));
                         current = key.map(|key| super::Shortcut {
                             key,
                             ..initial.unwrap_or_else(|| action.default_shortcut())
@@ -227,23 +225,17 @@ impl Editor {
                         if let Some(shortcut) = &mut current {
                             ui.label(egui::RichText::new("+").color(colors().muted));
                             let mut modifiers = (shortcut.alt, shortcut.shift);
-                            let options = [
+                            let mut options = vec![
                                 ((true, false), "Ctrl + Alt"),
                                 ((false, true), "Ctrl + Shift"),
                                 ((true, true), "Ctrl + Alt + Shift"),
                             ];
-                            let selected = options
-                                .iter()
-                                .find(|(pair, _)| *pair == modifiers)
-                                .map_or("Choose keys", |(_, name)| *name);
-                            egui::ComboBox::from_id_salt("modifiers")
-                                .width(126.)
-                                .selected_text(selected)
-                                .show_ui(ui, |ui| {
-                                    for (value, label) in options {
-                                        ui.selectable_value(&mut modifiers, value, label);
-                                    }
-                                });
+                            // Only a file can leave out both Alt and Shift.
+                            if modifiers == (false, false) {
+                                options.insert(0, (modifiers, "Choose keys"));
+                            }
+                            let spoken = format!("{} modifiers", action.label());
+                            ui.add(Dropdown::new(&spoken, &mut modifiers, &options));
                             (shortcut.alt, shortcut.shift) = modifiers;
                         }
                     });
@@ -314,21 +306,10 @@ const PAGES: &[SettingsPage<'_>] = &[
 
 impl Editor {
     fn shortcuts(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
-            let width = (ui.available_width() - 90.).max(95.);
-            let response = ui.add(
-                wiz_ui::text_edit(ui, &mut self.filter)
-                    .desired_width(width)
-                    .hint_text("Find an action or key combination"),
-            );
-            if ui
-                .add_enabled(!self.filter.is_empty(), Button::quiet(Icon::Close, "Clear"))
-                .clicked()
-            {
-                self.filter.clear();
-                response.request_focus();
-            }
-        });
+        ui.add(SearchField::new(
+            &mut self.filter,
+            "Find an action or key combination",
+        ));
         let boundary = Action::ALL
             .iter()
             .position(|action| *action == Action::SnapLayouts)
@@ -350,13 +331,15 @@ impl Editor {
                 for action in filtered {
                     self.edit_shortcut(ui, action);
                     if let Some(issue) = self.draft.issue(action) {
-                        ui.colored_label(ui.visuals().error_fg_color, issue);
+                        // Two rows can have the same problem.
+                        ui.push_id(action.label(), |ui| Notice::error(&issue).show(ui));
                     }
                 }
             });
         }
         if !shown {
-            ui.label("No shortcuts match. Try an action name or press Clear.");
+            let sentence = "Try an action name or press Clear.";
+            let _ = Empty::new(Icon::Search, "No shortcuts match", sentence).show(ui);
         }
     }
 
@@ -451,14 +434,12 @@ impl eframe::App for Editor {
             .inner_margin(egui::Margin::same(16))
             .show(ui, |ui| {
                 if let Some((notice, error)) = &self.notice {
-                    ui.colored_label(
-                        if *error {
-                            ui.visuals().error_fg_color
-                        } else {
-                            ui.visuals().text_color()
-                        },
-                        notice,
-                    );
+                    let message = if *error {
+                        Notice::error(notice)
+                    } else {
+                        Notice::info(notice)
+                    };
+                    let _ = message.show(ui);
                 }
                 let mut state = std::mem::take(&mut self.settings);
                 settings_view(ui, &mut state, PAGES, |ui, id| match id {
