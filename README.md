@@ -51,6 +51,18 @@ For background shortcuts, install ShellWiz or place `ShellWiz.exe` beside `keywi
 - Use ShellWiz Start, FileWiz, desktop and window controls from configurable Ctrl+Alt combinations. Windows shortcuts such as Alt+Tab and Win+E remain available.
 - Settings are stored in `%LOCALAPPDATA%\KeyWiz\shortcuts.json` and shared with ShellWiz. If KeyWiz cannot read that file, saving keeps the old one as `shortcuts.unreadable.json` in the same folder.
 
+## Linux
+
+The current 0.2.0 release has Windows downloads only. The Linux x64 packages below become available when the 0.2.1 preview is published.
+
+| System | Installer | Without installing |
+| --- | --- | --- |
+| Linux x64 | [DEB](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.1/keywiz-linux-x64.deb), [RPM](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.1/keywiz-linux-x64.rpm) | [AppImage](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.1/keywiz-linux-x64.AppImage), [tar.gz](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.1/KeyWiz-linux-x64.tar.gz) |
+
+The [Linux installer script](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.1/install.sh) checks the download against [SHA256SUMS](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.1/SHA256SUMS) before installing it for your account.
+
+Run `keywiz` to edit the shortcuts. ShellWiz handles the actions, so the shortcuts you can use depend on the running ShellWiz session. To check the installed program without changing your shortcuts, run `keywiz --self-check`.
+
 ## Research and benchmarks
 
 The verification harness checks that the editor renders on a non-input Windows desktop without opening the real profile. The settings tests cover default bindings, conflict detection, and temporary-profile round trips.
