@@ -33,28 +33,6 @@ fn desktop_icon() -> egui::IconData {
     }
 }
 
-fn save_screenshot(path: &Path, image: &egui::ColorImage) -> io::Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let file = fs::File::create(path)?;
-    let mut encoder = png::Encoder::new(
-        io::BufWriter::new(file),
-        image.width() as u32,
-        image.height() as u32,
-    );
-    encoder.set_color(png::ColorType::Rgba);
-    encoder.set_depth(png::BitDepth::Eight);
-    let mut writer = encoder.write_header().map_err(io::Error::other)?;
-    let bytes: Vec<_> = image
-        .pixels
-        .iter()
-        .flat_map(|pixel| pixel.to_array())
-        .collect();
-    writer.write_image_data(&bytes).map_err(io::Error::other)?;
-    writer.finish().map_err(io::Error::other)
-}
-
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Action {

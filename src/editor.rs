@@ -268,7 +268,7 @@ impl Editor {
                 .first()
                 .is_some_and(|first| image.pixels.iter().any(|pixel| pixel != first));
             Some(if image.size[0] >= 100 && image.size[1] >= 100 && varied {
-                crate::save_screenshot(std::path::Path::new("evidence/keywiz.png"), &image)
+                wiz_ui::save_screenshot("evidence/keywiz.png", &image)
                     .map_err(|error| error.to_string())
             } else {
                 Err("KeyWiz returned an empty or uniform verification frame.".to_owned())
