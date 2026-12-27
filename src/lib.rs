@@ -7,7 +7,7 @@ mod logo_pixels;
 use eframe::egui;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -292,14 +292,6 @@ impl Settings {
             .map_err(|error| format!("Encoding KeyWiz settings: {error}"))?;
         fs::create_dir_all(parent)
             .map_err(|error| format!("Creating the KeyWiz directory: {error}"))?;
-        let temporary = parent.join(format!("shortcuts.{}.tmp", temporary_suffix()));
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&temporary)
-            .map_err(|error| format!("Creating temporary KeyWiz settings: {error}"))?;
-        let written = file.write_all(&body).and_then(|()| file.sync_all());
-        drop(file);
         // A file KeyWiz cannot read may hold shortcuts worth keeping.
         let aside = Self::read_from(path).is_err().then(|| {
             let first = parent.join("shortcuts.unreadable.json");
@@ -309,34 +301,23 @@ impl Settings {
                 first
             }
         });
-        let replaced = written.and_then(|()| {
-            if let Some(aside) = &aside {
-                fs::rename(path, aside)?;
+        // The old file moves only when the new one is written.
+        wiz_base::save::replace_with(path, |file| {
+            file.write_all(&body)?;
+            file.sync_all()?;
+            match &aside {
+                Some(aside) => fs::rename(path, aside),
+                None => Ok(()),
             }
-            fs::rename(&temporary, path)
-        });
-        if let Err(error) = replaced {
-            let _ = fs::remove_file(&temporary);
-            return Err(format!("Saving KeyWiz settings: {error}"));
-        }
+        })
+        .map_err(|error| format!("Saving KeyWiz settings: {error}"))?;
         Ok(aside)
     }
 }
 
 fn settings_directory() -> Result<PathBuf, String> {
-    let absolute = |name: &str| {
-        std::env::var_os(name)
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-    };
-    #[cfg(windows)]
-    let base = absolute("LOCALAPPDATA");
-    #[cfg(target_os = "macos")]
-    let base = absolute("HOME").map(|home| home.join("Library/Application Support"));
-    #[cfg(not(any(windows, target_os = "macos")))]
-    let base =
-        absolute("XDG_CONFIG_HOME").or_else(|| absolute("HOME").map(|home| home.join(".config")));
-    base.map(|path| path.join("KeyWiz"))
+    wiz_base::folders::base(wiz_base::folders::Base::Local)
+        .map(|path| path.join("KeyWiz"))
         .ok_or_else(|| "The local settings directory is unavailable.".to_owned())
 }
 
