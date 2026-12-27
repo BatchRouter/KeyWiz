@@ -331,14 +331,13 @@ impl Editor {
                 for action in filtered {
                     self.edit_shortcut(ui, action);
                     if let Some(issue) = self.draft.issue(action) {
-                        // Two rows can have the same problem.
-                        ui.push_id(action.label(), |ui| Notice::error(&issue).show(ui));
+                        ui.colored_label(ui.visuals().error_fg_color, issue);
                     }
                 }
             });
         }
         if !shown {
-            let sentence = "Try an action name or press Clear.";
+            let sentence = "Try an action name or clear the search.";
             let _ = Empty::new(Icon::Search, "No shortcuts match", sentence).show(ui);
         }
     }
