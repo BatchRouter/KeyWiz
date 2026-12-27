@@ -1,8 +1,8 @@
 [package]
 name = "keywiz"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
-description = "Windows shortcut editor and settings for ShellWiz"
+description = "Shortcut editor and settings for ShellWiz"
 authors = ["KeyWiz contributors"]
 license = "Apache-2.0"
 repository = "https://github.com/BatchRouter/KeyWiz"
