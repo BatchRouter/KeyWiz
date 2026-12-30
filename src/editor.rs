@@ -224,19 +224,11 @@ impl Editor {
                         });
                         if let Some(shortcut) = &mut current {
                             ui.label(egui::RichText::new("+").color(colors().muted));
-                            let mut modifiers = (shortcut.alt, shortcut.shift);
-                            let mut options = vec![
-                                ((true, false), "Ctrl + Alt"),
-                                ((false, true), "Ctrl + Shift"),
-                                ((true, true), "Ctrl + Alt + Shift"),
-                            ];
-                            // Only a file can leave out both Alt and Shift.
-                            if modifiers == (false, false) {
-                                options.insert(0, (modifiers, "Choose keys"));
-                            }
+                            let mut modifiers = (shortcut.ctrl, shortcut.alt, shortcut.shift);
+                            let options = modifier_options(modifiers);
                             let spoken = format!("{} modifiers", action.label());
                             ui.add(Dropdown::new(&spoken, &mut modifiers, &options));
-                            (shortcut.alt, shortcut.shift) = modifiers;
+                            (shortcut.ctrl, shortcut.alt, shortcut.shift) = modifiers;
                         }
                     });
                 },
@@ -456,6 +448,22 @@ impl eframe::App for Editor {
     }
 }
 
+type ModifierChoice = (bool, bool, bool);
+
+fn modifier_options(current: ModifierChoice) -> Vec<(ModifierChoice, &'static str)> {
+    let mut options = vec![
+        ((true, true, false), "Ctrl + Alt"),
+        ((true, false, true), "Ctrl + Shift"),
+        ((true, true, true), "Ctrl + Alt + Shift"),
+    ];
+    // Keep an invalid file editable without displaying or silently applying
+    // a Ctrl modifier the saved binding does not have.
+    if !options.iter().any(|(choice, _)| *choice == current) {
+        options.insert(0, (current, "Choose keys"));
+    }
+    options
+}
+
 fn matches_filter(settings: &Settings, action: Action, filter: &str) -> bool {
     if filter.trim().is_empty() {
         return true;
@@ -566,6 +574,28 @@ fn start_background_owner() -> Result<(), String> {
 mod tests {
     use super::*;
     use eframe::egui;
+
+    #[test]
+    fn invalid_modifier_choices_can_be_repaired_without_clearing_the_key() {
+        for invalid in [
+            (false, false, false),
+            (false, true, false),
+            (false, false, true),
+            (false, true, true),
+            (true, false, false),
+        ] {
+            let mut shortcut = Action::Start.default_shortcut();
+            (shortcut.ctrl, shortcut.alt, shortcut.shift) = invalid;
+            assert!(shortcut.problem().is_some());
+            let options = modifier_options(invalid);
+            assert_eq!(options[0], (invalid, "Choose keys"));
+            for &(choice, _) in &options[1..] {
+                (shortcut.ctrl, shortcut.alt, shortcut.shift) = choice;
+                assert!(shortcut.problem().is_none());
+                assert_eq!(modifier_options(choice), options[1..]);
+            }
+        }
+    }
 
     /// The header's buttons stay apart at every width.
     #[test]
