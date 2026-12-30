@@ -4,7 +4,7 @@
 
 ## Install
 
-**[Download the universal installer for KeyWiz (.ewz)](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/KeyWiz-Setup.ewz)**
+**[Download the universal installer for KeyWiz (.ewz)](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/KeyWiz-Setup.ewz)**
 
 This preview runs on Windows 11 (x64 and ARM64) and [Linux x64](#linux).
 
@@ -13,18 +13,18 @@ Open the file with [ExeWiz](https://batchrouter.github.io/ExeWiz/) and choose **
 Or run this in PowerShell. It checks the setup against the list of checksums and installs KeyWiz for your account.
 
 ```powershell
-irm https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/install.ps1 | iex
+irm https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/install.ps1 | iex
 ```
 
 ### Downloads
 
 | System | Installer | Without installing |
 | --- | --- | --- |
-| Every system, with [ExeWiz](https://github.com/BatchRouter/ExeWiz) | [KeyWiz-Setup.ewz](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/KeyWiz-Setup.ewz) |  |
-| Windows x64 | [Setup](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/keywiz-windows-x64-setup.exe) | [ZIP](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/KeyWiz-windows-x64.zip) |
-| Windows ARM64 | [Setup](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/keywiz-windows-arm64-setup.exe) | [ZIP](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/KeyWiz-windows-arm64.zip) |
+| Every system, with [ExeWiz](https://github.com/BatchRouter/ExeWiz) | [KeyWiz-Setup.ewz](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/KeyWiz-Setup.ewz) |  |
+| Windows x64 | [Setup](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/keywiz-windows-x64-setup.exe) | [ZIP](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/KeyWiz-windows-x64.zip) |
+| Windows ARM64 | [Setup](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/keywiz-windows-arm64-setup.exe) | [ZIP](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/KeyWiz-windows-arm64.zip) |
 
-The ZIP runs without installing. Extract all files and open `keywiz.exe`. Compare a file with [SHA256SUMS](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/SHA256SUMS) before you open it. The programs are not signed by Microsoft, so SmartScreen can warn about them.
+The ZIP runs without installing. Extract all files and open `keywiz.exe`. Compare a file with [SHA256SUMS](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/SHA256SUMS) before you open it. The programs are not signed by Microsoft, so SmartScreen can warn about them.
 
 Install ShellWiz to run your assigned actions.
 
@@ -55,13 +55,13 @@ KeyWiz follows the settings border preference in ShellWiz. Outlines are on by de
 
 ## Linux
 
-The 0.2.3 preview includes packages for Linux x64.
+The 0.2.4 preview updates the D-Bus libraries used by Linux accessibility services. See the [security notes](docs/releases/0.2.4.md#linux-accessibility) for the affected versions and verification commands.
 
 | System | Installer | Without installing |
 | --- | --- | --- |
-| Linux x64 | [DEB](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/keywiz-linux-x64.deb), [RPM](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/keywiz-linux-x64.rpm) | [AppImage](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/keywiz-linux-x64.AppImage), [tar.gz](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/KeyWiz-linux-x64.tar.gz) |
+| Linux x64 | [DEB](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/keywiz-linux-x64.deb), [RPM](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/keywiz-linux-x64.rpm) | [AppImage](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/keywiz-linux-x64.AppImage), [tar.gz](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/KeyWiz-linux-x64.tar.gz) |
 
-The [Linux installer script](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/install.sh) checks the download against [SHA256SUMS](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.3/SHA256SUMS) before installing it for your account.
+The [Linux installer script](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/install.sh) checks the download against [SHA256SUMS](https://github.com/BatchRouter/KeyWiz/releases/download/v0.2.4/SHA256SUMS) before installing it for your account.
 
 Run `keywiz` to edit the shortcuts. ShellWiz handles the actions, so the shortcuts you can use depend on the running ShellWiz session. To check the installed program without changing your shortcuts, run `keywiz --self-check`.
 
